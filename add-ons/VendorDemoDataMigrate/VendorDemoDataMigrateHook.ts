@@ -142,8 +142,8 @@ export async function demoDataMigrate(data: any, vendorCountryId: number, vendor
     const productDiscountRepo = queryRunner.manager.getRepository('ProductDiscount');
     const customerGroupRepo = queryRunner.manager.getRepository('CustomerGroup');
     const pageGroupRepo = queryRunner.manager.getRepository('PageGroup');
-    const blogCategoryRepo = queryRunner.manager.getRepository('BlogCategory');
-    const blogRepo = queryRunner.manager.getRepository('Blog');
+    const blogCategoryRepo = getDataSource().hasMetadata('BlogCategory') ? queryRunner.manager.getRepository('BlogCategory') : null;
+    const blogRepo = getDataSource().hasMetadata('Blog') ? queryRunner.manager.getRepository('Blog') : null;
     const customerContactRepo = queryRunner.manager.getRepository('CustomerContact');
     const countryRepo = queryRunner.manager.getRepository('Country');
     const languageRepo = queryRunner.manager.getRepository('Language');
@@ -687,6 +687,9 @@ export async function demoDataMigrate(data: any, vendorCountryId: number, vendor
     await createPageAndGroup(commonPayload.pageGroups);
 
     const createBlog = async (blogParams: [BlogInterface]) => {
+        if (!blogCategoryRepo || !blogRepo || !Array.isArray(blogParams)) {
+            return;
+        }
         for (const blog of blogParams) {
             let blogCategory = await blogCategoryRepo.findOne({ where: { name: blog.category, tenantId } });
             if (!blogCategory) {

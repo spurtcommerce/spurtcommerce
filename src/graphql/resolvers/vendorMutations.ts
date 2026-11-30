@@ -30,6 +30,9 @@ import moment from 'moment';
 import { ProductService } from '../../api/core/services/ProductService';
 import { SkuService } from '../../api/core/services/SkuService';
 import { VendorProductService } from '../../api/core/services/VendorProductService';
+import { S3Service } from '../../api/core/services/S3Service';
+import { ImageService } from '../../api/core/services/ImageService';
+import { env } from '../../env';
 import { VendorProductType, SkuType } from '../types/vendorProduct';
 import { OrderType, VendorOrderType } from '../types/vendorOrder';
 import { CustomerGroupType, ProductRatingType } from '../types/vendorCustomer';
@@ -50,6 +53,8 @@ const CreateVendorProductInput = new GraphQLInputObjectType({
         isActive: { type: GraphQLInt },
         categoryIds: { type: new GraphQLList(GraphQLInt) },
         image: { type: GraphQLString },
+        imageBase64: { type: GraphQLString },
+        imageFileName: { type: GraphQLString },
         containerName: { type: GraphQLString },
     },
 });
@@ -68,6 +73,8 @@ const UpdateVendorProductInput = new GraphQLInputObjectType({
         isFeatured: { type: GraphQLInt },
         categoryIds: { type: new GraphQLList(GraphQLInt) },
         image: { type: GraphQLString },
+        imageBase64: { type: GraphQLString },
+        imageFileName: { type: GraphQLString },
         containerName: { type: GraphQLString },
     },
 });
@@ -257,6 +264,49 @@ const VendorProfilePayloadType = new GraphQLObjectType({
     },
 });
 
+async function uploadBase64ProductImage(
+    base64: string,
+    context: VendorGraphQLContext,
+    containerName?: string,
+    fileName?: string
+): Promise<{ image?: string; containerName?: string; error?: string }> {
+    const parts = base64.split(',');
+    if (parts.length !== 2 || !parts[0].includes(':') || !parts[0].includes(';')) {
+        return { error: 'Invalid imageBase64 format. Expected data URI (e.g. data:image/png;base64,...).' };
+    }
+
+    const mimeType = parts[0].split(';')[0].split(':')[1];
+    const mime = require('mime');
+    const ext = mime.getExtension(mimeType);
+    const availableImageTypes = env.availImageTypes.split(',');
+    if (!ext || !availableImageTypes.includes(ext)) {
+        return { error: `Only ${env.availImageTypes} image types are allowed.` };
+    }
+
+    const base64Data = Buffer.from(parts[1], 'base64');
+    const sizeInKb = base64Data.length / 1024;
+    const allowedSizeKb = Number(env.imageUploadSize || 5) * 1024;
+    if (sizeInKb > allowedSizeKb) {
+        return { error: `Image size exceeds maximum allowed (${env.imageUploadSize} MB).` };
+    }
+
+    const rawPrefix = context.vendor?.vendorPrefixId ? `${String(context.vendor.vendorPrefixId).toLowerCase()}/` : 'product/';
+    const folderPath = containerName !== undefined ? containerName : rawPrefix;
+    const baseName = fileName ? fileName.split('.')[0].replace(/[^a-zA-Z0-9_-]/g, '') : 'Img';
+    const finalName = `${baseName || 'Img'}_${Date.now()}.${ext}`;
+    const fullPath = folderPath === '' ? finalName : `${folderPath}${finalName}`;
+
+    if (env.imageserver === 's3') {
+        const s3Service = Container.get(S3Service);
+        await s3Service.imageUpload(fullPath, base64Data, mimeType, 0);
+    } else {
+        const imageService = Container.get(ImageService);
+        await imageService.imageUpload(fullPath, base64Data);
+    }
+
+    return { image: finalName, containerName: folderPath };
+}
+
 export const vendorMutations = {
     vendorProductCreate: {
         type: VendorProductPayloadType,
@@ -286,6 +336,20 @@ export const vendorMutations = {
                 };
             }
 
+            let resolvedImage = input.image;
+            let resolvedContainer = input.containerName || '';
+            if (input.imageBase64) {
+                const uploaded = await uploadBase64ProductImage(input.imageBase64, context, input.containerName, input.imageFileName);
+                if (uploaded.error) {
+                    return {
+                        product: null,
+                        userErrors: [{ field: ['input', 'imageBase64'], message: uploaded.error }],
+                    };
+                }
+                resolvedImage = uploaded.image;
+                resolvedContainer = uploaded.containerName || '';
+            }
+
             const newSku = new Sku();
             newSku.skuName = input.sku;
             newSku.price = String(input.price);
@@ -304,9 +368,9 @@ export const vendorMutations = {
             newProduct.description = input.description || '';
             newProduct.upc = input.upc || '';
             newProduct.hsn = input.hsn || '';
-            if (input.image) {
-                newProduct.image = input.image;
-                newProduct.imagePath = input.containerName || '';
+            if (resolvedImage) {
+                newProduct.image = resolvedImage;
+                newProduct.imagePath = resolvedContainer;
             }
             newProduct.productSlug = slug;
             newProduct.stockStatusId = 1;
@@ -347,12 +411,12 @@ export const vendorMutations = {
                 }
             }
 
-            if (input.image) {
+            if (resolvedImage) {
                 const imgRepo = ds.getRepository(ProductImage);
                 const img = new ProductImage();
                 img.productId = savedProduct.productId;
-                img.image = input.image;
-                img.containerName = input.containerName || '';
+                img.image = resolvedImage;
+                img.containerName = resolvedContainer;
                 img.defaultImage = 1;
                 img.sortOrder = 1;
                 img.isActive = 1;
@@ -392,6 +456,20 @@ export const vendorMutations = {
                 };
             }
 
+            let resolvedImage = input.image;
+            let resolvedContainer = input.containerName;
+            if (input.imageBase64) {
+                const uploaded = await uploadBase64ProductImage(input.imageBase64, context, input.containerName, input.imageFileName);
+                if (uploaded.error) {
+                    return {
+                        product: null,
+                        userErrors: [{ field: ['input', 'imageBase64'], message: uploaded.error }],
+                    };
+                }
+                resolvedImage = uploaded.image;
+                resolvedContainer = uploaded.containerName || '';
+            }
+
             if (input.name !== undefined) { product.name = input.name; }
             if (input.price !== undefined) { product.price = Number(input.price); }
             if (input.quantity !== undefined) { product.quantity = Number(input.quantity); }
@@ -400,8 +478,8 @@ export const vendorMutations = {
             if (input.hsn !== undefined) { product.hsn = input.hsn; }
             if (input.isActive !== undefined) { product.isActive = input.isActive; }
             if (input.isFeatured !== undefined) { product.isFeatured = input.isFeatured; }
-            if (input.image !== undefined) { product.image = input.image; }
-            if (input.containerName !== undefined) { product.imagePath = input.containerName; }
+            if (resolvedImage !== undefined) { product.image = resolvedImage; }
+            if (resolvedContainer !== undefined) { product.imagePath = resolvedContainer; }
             product.modifiedBy = context.vendorId;
 
             const updated = await productRepo.save(product);
@@ -428,12 +506,12 @@ export const vendorMutations = {
                 }
             }
 
-            if (input.image) {
+            if (resolvedImage) {
                 const imgRepo = ds.getRepository(ProductImage);
                 const img = new ProductImage();
                 img.productId = product.productId;
-                img.image = input.image;
-                img.containerName = input.containerName || '';
+                img.image = resolvedImage;
+                img.containerName = resolvedContainer || '';
                 img.defaultImage = 0;
                 img.sortOrder = 1;
                 img.isActive = 1;

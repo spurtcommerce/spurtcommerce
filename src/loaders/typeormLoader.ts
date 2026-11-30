@@ -11,6 +11,7 @@ import * as entities from '../common/entities-index';
 import * as migrations from '../common/migrations-index';
 import { env } from '../env';
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { Container } from 'typedi';
 import { getAddonEntities, getAddonMigrations, initializeAddons } from '../registry/addonRegistry';
 // Singleton map to hold DataSource instances by connection name
 const dataSourceInstances: Map<string, DataSource> = new Map();
@@ -43,6 +44,9 @@ export const typeormLoader: MicroframeworkLoader = async (settings: Microframewo
         const dataSource = new DataSource(dbConfig);
         await dataSource.initialize();
         dataSourceInstances.set(CONNECTION_NAME, dataSource);
+        Container.set(DataSource, dataSource);
+        Container.set('connection', dataSource);
+        Container.set('default', dataSource);
         (global as any).__SPURTCOMMERCE_DATA_SOURCE__ = dataSource;
         (global as any).defaultDataSource = dataSource;
 
