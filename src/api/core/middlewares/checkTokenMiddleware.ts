@@ -15,7 +15,7 @@ export function CheckTokenMiddleware(request: any, response: any, next: any): an
         const bytes = Crypto.AES.decrypt(encryptString, env.cryptoSecret);
         const originalEncryptedString = bytes.toString(Crypto.enc.Utf8);
         jwt.verify(originalEncryptedString, env.jwtSecret, async (err: any, decoded: any) => {
-            if (err) {
+            if (err || !decoded || decoded.role !== 'customer') {
                 request.id = '';
                 request.user = {};
                 next();
@@ -23,6 +23,7 @@ export function CheckTokenMiddleware(request: any, response: any, next: any): an
                 const checkTokenRevoke: any = await accessTokenRepository.findOne({
                     where: {
                         token: originalEncryptedString,
+                        userType: 'customer',
                     },
                 });
                 if (checkTokenRevoke) {
@@ -65,12 +66,13 @@ export function CheckCustomerMiddleware(request: any, response: any, next?: (err
         const bytes = Crypto.AES.decrypt(encryptString, env.cryptoSecret);
         const originalEncryptedString = bytes.toString(Crypto.enc.Utf8);
         jwt.verify(originalEncryptedString, env.jwtSecret, async (err: any, decoded: any) => {
-            if (err) {
+            if (err || !decoded || decoded.role !== 'customer') {
                 return response.status(401).send({ status: 0, message: 'Please send a valid token' });
             } else {
                 const checkTokenRevoke: any = await accessTokenRepository.findOne({
                     where: {
                         token: originalEncryptedString,
+                        userType: 'customer',
                     },
                 });
                 if (checkTokenRevoke) {
@@ -109,7 +111,7 @@ export function CheckTokenMiddlewares(request: any, response: any, next: any): a
         const bytes = Crypto.AES.decrypt(encryptString, env.cryptoSecret);
         const originalEncryptedString = bytes.toString(Crypto.enc.Utf8);
         jwt.verify(originalEncryptedString, env.jwtSecret, async (err: any, decoded: any) => {
-            if (err) {
+            if (err || !decoded || decoded.role !== 'customer') {
                 request.id = '';
                 request.user = {};
                 next();
@@ -117,6 +119,7 @@ export function CheckTokenMiddlewares(request: any, response: any, next: any): a
                 const checkTokenRevoke: any = await accessTokenRepository.findOne({
                     where: {
                         token: originalEncryptedString,
+                        userType: 'customer',
                     }
                     ,
 

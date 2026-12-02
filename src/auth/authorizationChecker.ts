@@ -49,13 +49,24 @@ export function authorizationChecker(connection: DataSourceOptions): (action: Ac
             log.warn('No credentials given');
             return false;
         }
-        const checkRevoke = await authService.checkTokenExist(action.request);
+        const expectedUserType = roles[0] === 'customer'
+            ? 'customer'
+            : (roles[0] === 'vendor' || roles[0] === 'vendor-unapproved')
+                ? 'vendor'
+                : roles[0] === 'admin-vendor'
+                    ? ['admin', 'vendor']
+                    : 'admin';
+        const checkRevoke = await authService.checkTokenExist(action.request, expectedUserType);
         if (!checkRevoke) {
             log.warn('Invalid token');
             return false;
         }}
 
         if (roles[0] === 'customer') {
+            if (userId.role !== 'customer') {
+                log.warn('Invalid role for customer route');
+                return false;
+            }
             action.request.user = await authService.validateUSerCustomer(userId.id);
             if (action.request.user === undefined) {
                 log.warn('Invalid credentials given');
@@ -93,6 +104,10 @@ export function authorizationChecker(connection: DataSourceOptions): (action: Ac
                 log.info('Successfully authenticated using API Key');
                 return true;
             }
+            if (userId.role !== 'vendor') {
+                log.warn('Invalid role for vendor route');
+                return false;
+            }
             action.request.user = await authService.validateVendor(userId.id);
             if (action.request.user === undefined) {
                 log.warn('Invalid credentials given');
@@ -125,6 +140,10 @@ export function authorizationChecker(connection: DataSourceOptions): (action: Ac
             return true;
 
         } else if (roles[0] === 'vendor-unapproved') {
+            if (userId.role !== 'vendor') {
+                log.warn('Invalid role for vendor route');
+                return false;
+            }
             action.request.user = await authService.validateUnapprovedVendor(userId.id);
             if (action.request.user === undefined) {
                 log.warn('Invalid credentials given');
@@ -147,6 +166,10 @@ export function authorizationChecker(connection: DataSourceOptions): (action: Ac
             log.info('Successfully checked credentials');
             return true;
         } else {
+            if (userId.role !== 'admin') {
+                log.warn('Invalid role for admin route');
+                return false;
+            }
             action.request.user = await authService.validateUser(userId.id);
             if (action.request.user === undefined) {
                 log.warn('Invalid credentials given');

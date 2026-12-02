@@ -388,9 +388,9 @@ export class StoreCustomerController {
 
             if (await CustomerUsers.comparePassword(customerUser, loginParam.password)) {
                 // create a token
-                const token = jwt.sign({ id: customerUser.id }, env.jwtSecret, {
-                    expiresIn: env.jwtExpiryTime.toString(),
-                });
+            const token = jwt.sign({ id: customerUser.id, role: 'customer' }, env.jwtSecret, {
+                 expiresIn: env.jwtExpiryTime.toString(),
+            });
                 const customerActivity = new CustomerActivity();
                 customerActivity.customerId = customerUser.customer.id;
                 customerActivity.customerUserId = customerUser.id;
@@ -869,7 +869,7 @@ export class StoreCustomerController {
                 tenantId: request.tenantId || 1,
             });
             // create a token
-            const token = jwt.sign({ id: newCustomer.id }, env.jwtSecret, {
+            const token = jwt.sign({ id: newCustomer.id, role: 'customer' }, env.jwtSecret, {
                 expiresIn: 86400, // expires in 24 hours
             });
             const setting = await this.settingService.findOne({ where: { isActive: 1 } });
@@ -888,6 +888,7 @@ export class StoreCustomerController {
                 const newToken = new AccessToken();
                 newToken.userId = newCustomer.id;
                 newToken.token = token;
+                newToken.userType = 'customer';
                 await this.accessTokenService.create(newToken);
             }
             const Crypto = require('crypto-js');
@@ -906,7 +907,7 @@ export class StoreCustomerController {
             }
         } else {
             // create a token
-            const token = jwt.sign({ id: resultData.id }, env.jwtSecret, {
+            const token = jwt.sign({ id: resultData.id, role: 'customer' }, env.jwtSecret, {
                 expiresIn: 86400, // expires in 24 hours
             });
             const Crypto = require('crypto-js');

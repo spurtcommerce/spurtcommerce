@@ -74,13 +74,13 @@ export async function buildVendorGraphQLContext(req: Request): Promise<VendorGra
             return baseContext;
         }
 
-        // Strictly reject non-vendor tokens (Storefront customer or Admin tokens)
-        if (tokenPayload.role && tokenPayload.role !== 'vendor') {
+        // Strictly reject non-vendor tokens (Storefront customer, Admin, or roleless tokens)
+        if (tokenPayload.role !== 'vendor') {
             baseContext.authError = 'Forbidden: GraphQL API is strictly restricted to Vendor accounts only.';
             return baseContext;
         }
 
-        const tokenValid = await authService.checkTokenExist(req);
+        const tokenValid = await authService.checkTokenExist(req, 'vendor');
         if (!tokenValid) {
             baseContext.authError = 'Invalid or expired token.';
             return baseContext;

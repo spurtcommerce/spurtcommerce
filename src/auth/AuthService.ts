@@ -9,6 +9,7 @@
 import * as express from 'express';
 import jwt from 'jsonwebtoken';
 import { Service } from 'typedi';
+import { In } from 'typeorm';
 import * as crypto from 'crypto';
 import { User } from '../api/core/models/User';
 import { UserRepository } from '../api/core/repositories/UserRepository';
@@ -145,7 +146,7 @@ export class AuthService {
         return undefined;
     }
 
-    public async checkTokenExist(request: express.Request): Promise<number> {
+    public async checkTokenExist(request: express.Request, expectedUserType?: string | string[]): Promise<any> {
 
         const authorization = request.header('authorization');
         if (authorization && authorization.split(' ')[0] === 'Bearer') {
@@ -157,10 +158,14 @@ export class AuthService {
             const Crypto = require('crypto-js');
             const bytes = Crypto.AES.decrypt(token, env.cryptoSecret);
             const originalEncryptedString = bytes.toString(Crypto.enc.Utf8);
+            const whereClause: any = {
+                token: originalEncryptedString,
+            };
+            if (expectedUserType) {
+                whereClause.userType = Array.isArray(expectedUserType) ? In(expectedUserType) : expectedUserType;
+            }
             const checkTokenRevoke: any = await this.accessTokenRepository.repository.findOne({
-                where: {
-                    token: originalEncryptedString,
-                },
+                where: whereClause,
             });
             return checkTokenRevoke;
         }
