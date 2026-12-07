@@ -159,13 +159,14 @@ export class WebHookClientController {
                 ? await countryService.findOne({ where: { countryId: templateContentDetails.settings.countryId } })
                 : null;
             templateContentDetails.settings.countryName = country?.name ?? '';
+            templateContentDetails.setting = templateContentDetails.settings;
             templateContentDetails.logoBaseUrl = getBaseUrl(env.baseUrl);
             templateContentDetails.regardsRequired = templateContentDetails.regardsRequired === 0 ? 0 : 1;
             const emailPath = path.join(process.cwd(), 'views', templateContentDetails.templateName === 'invoice-order' ? 'invoice-order.ejs' : 'storeTemplate.ejs');
             const templatPath = templateContentDetails.templateName === 'abandonedCartTemplate.ejs' ? path.join(process.cwd(), 'views', 'abandonedCartTemplate.ejs') : emailPath;
             ejs.renderFile(templatPath, templateContentDetails, (err, data) => {
                 if (err) {
-                    throw err;
+                    reject(err);
                 } else {
                     let mailOptions: any;
                     const attachment = [];
@@ -239,7 +240,7 @@ export class WebHookClientController {
 
             ejs.renderFile(templatPath, templateContentDetails, (err, data) => {
                 if (err) {
-                    throw err;
+                    reject(err);
                 } else {
                     let mailOptions: any;
                     const attachment = [];
