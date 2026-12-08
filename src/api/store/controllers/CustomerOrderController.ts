@@ -635,7 +635,7 @@ export class CustomerOrderController {
             const totalbackOrderQuantity = orderProductForBackOrder.reduce((total, item) => {
                 return total + item.quantity;
             }, 0);
-            if (sku.backOrderStockLimit <= totalbackOrderQuantity) {
+            if (sku.backOrderStockLimit < totalbackOrderQuantity + +val.quantity) {
                 const maxCart: any = {
                     status: 0,
                     message: 'Reached maximum Back order Limit',
@@ -956,6 +956,8 @@ export class CustomerOrderController {
 
         await this.orderTotalService.createOrderTotalData(newOrderTotal);
         if (vendorPluginData.pluginName === 'CashOnDelivery') {
+            orderExist.paymentProcess = 1;
+            await this.orderService.update(orderExist.orderId, orderExist);
             const emailContent = await this.emailTemplateService.findOne({ where: { emailTemplateId: 5 } });
             const adminEmailContent = await this.emailTemplateService.findOne({ where: { emailTemplateId: 6 } });
             const today = ('0' + nwDate.getDate()).slice(-2) + '.' + ('0' + (nwDate.getMonth() + 1)).slice(-2) + '.' + nwDate.getFullYear();

@@ -298,7 +298,7 @@ export class StoreProductVariantsController {
                 const totalbackOrderQuantity = orderProductForBackOrder.reduce((total, item) => {
                     return total + item.quantity;
                 }, 0);
-                temp.availableBackOrderStock = sku.backOrderStockLimit - totalbackOrderQuantity;
+                temp.availableBackOrderStock = Math.max(0, sku.backOrderStockLimit - totalbackOrderQuantity);
                 temp.vendorId = sku.vendorId;
                 if (request.id) {
                     const orderProduct = await this.orderProductService.findOne({ where: { order: { customerId: request.id }, skuName: sku.skuName }, relations: ['order'] });

@@ -1251,7 +1251,10 @@ export class VendorOrderController {
 
         }
 
-        await this.orderService.bulkUpdateByIds(validBackOrderIds, { backOrders: payload.backOrder });
+        const backOrderValue = payload.backOrder ?? (payload as any).isBackOrder ?? 0;
+        if (validBackOrderIds.length > 0) {
+            await this.orderService.bulkUpdateByIds(validBackOrderIds, { backOrders: backOrderValue });
+        }
 
         return response.status(200).send({
             status: 1,

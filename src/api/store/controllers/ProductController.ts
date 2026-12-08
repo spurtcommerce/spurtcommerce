@@ -40,6 +40,7 @@ import { VendorCountryService } from '../../core/services/VendorCountryService';
 import { Service } from 'typedi';
 import { FeaturedProductService } from '../../../../src/api/core/services/FeaturedProductService';
 import { SearchSuggestionsService } from '../../../api/core/services/SearchSuggestionsService';
+import { ProductRatingService } from '../../core/services/RatingService';
 
 @Service()
 @UseBefore(TranslationMiddleware)
@@ -69,7 +70,8 @@ export class StoreProductController {
         private vendorCountryService: VendorCountryService,
         private vendorSettingsService: VendorSettingsService,
         private featuredProductService: FeaturedProductService,
-        private searchSuggestionsService: SearchSuggestionsService
+        private searchSuggestionsService: SearchSuggestionsService,
+        private productRatingService: ProductRatingService
     ) {
         // --
     }
@@ -225,8 +227,9 @@ export class StoreProductController {
             });
         }
         const productDetails: any = instanceToPlain(productDetail);
-        productDetails.ratingCount = 0;
-        productDetails.reviewCount = 'null';
+        const ratingSummary = await this.getRatingSummary(productDetail.productId);
+        productDetails.ratingCount = ratingSummary.ratingCount;
+        productDetails.reviewCount = ratingSummary.reviewCount;
         productDetails.productImage = await this.productImageService.findAll({
             select: ['productId', 'image', 'containerName', 'defaultImage'],
             where: {
@@ -322,7 +325,7 @@ export class StoreProductController {
             const totalbackOrderQuantity = orderProductForBackOrder.reduce((total, item) => {
                 return total + item.quantity;
             }, 0);
-            productDetails.availableBackOrderStock = skuValue.backOrderStockLimit - totalbackOrderQuantity;
+            productDetails.availableBackOrderStock = Math.max(0, skuValue.backOrderStockLimit - totalbackOrderQuantity);
             if (productDetails.hasStock === 1) {
                 if (skuValue.quantity <= skuValue.outOfStockThreshold) {
                     productDetails.stockStatus = 'outOfStock';
@@ -610,8 +613,9 @@ export class StoreProductController {
                 productDetails.taxValue = '';
             }
         }
-        productDetails.ratingCount = 0;
-        productDetails.reviewCount = 'null';
+        const ratingSummary = await this.getRatingSummary(productDetail.productId);
+        productDetails.ratingCount = ratingSummary.ratingCount;
+        productDetails.reviewCount = ratingSummary.reviewCount;
         productDetails.productImage = await this.productImageService.findAll({
             select: ['productId', 'image', 'containerName', 'defaultImage'],
             where: {
@@ -707,7 +711,7 @@ export class StoreProductController {
             const totalbackOrderQuantity = orderProductForBackOrder.reduce((total, item) => {
                 return total + item.quantity;
             }, 0);
-            productDetails.availableBackOrderStock = skuValue.backOrderStockLimit - totalbackOrderQuantity;
+            productDetails.availableBackOrderStock = Math.max(0, skuValue.backOrderStockLimit - totalbackOrderQuantity);
             if (productDetails.hasStock === 1) {
                 if (skuValue.quantity <= skuValue.outOfStockThreshold) {
                     productDetails.stockStatus = 'outOfStock';
@@ -1061,8 +1065,9 @@ export class StoreProductController {
                 temp.productNameTrans = List.name ?? '';
                 temp.productDescriptionTrans = List.description?.replace(/"/g, `'`) ?? '';
                 temp.description = List.description?.replace(/"/g, `'`) ?? '';
-                temp.ratingCount = 0;
-                temp.reviewCount = 'null';
+                const ratingSummary = await this.getRatingSummary(List.productId);
+                temp.ratingCount = ratingSummary.ratingCount;
+                temp.reviewCount = ratingSummary.reviewCount;
                 temp.skuName = '';
                 let skuValue = undefined;
                 let skuId = undefined;
@@ -1177,8 +1182,9 @@ export class StoreProductController {
                     temp.productNameTrans = productListData.name ?? '';
                     temp.productDescriptionTrans = productListData.description?.replace(/"/g, `'`) ?? '';
                     temp.description = productListData.description?.replace(/"/g, `'`) ?? '';
-                    temp.ratingCount = 0;
-                    temp.reviewCount = 'null';
+                    const ratingSummary = await this.getRatingSummary(productListData.productId);
+                    temp.ratingCount = ratingSummary.ratingCount;
+                    temp.reviewCount = ratingSummary.reviewCount;
                     temp.skuName = '';
                     let skuValue = undefined;
                     let skuId = undefined;
@@ -1590,5 +1596,18 @@ export class StoreProductController {
             message: 'Featured products fetched successfully',
             data: featuredProductList,
         });
+    }
+
+    private async getRatingSummary(productId: number): Promise<{ ratingCount: number; reviewCount: number }> {
+        const ratings = await this.productRatingService.findAll({
+            select: ['ratingId', 'review'],
+            where: {
+                productId,
+                isActive: 1,
+            },
+        });
+        const ratingCount = ratings.length;
+        const reviewCount = ratings.filter((item: any) => item.review && String(item.review).trim() !== '').length;
+        return { ratingCount, reviewCount };
     }
 }
