@@ -90,6 +90,8 @@ export const env = {
     cancelUrl: getOsEnv('CANCEL_URL'),
     baseUrl: getOsEnv('BASE_URL'),
     storeRedirectUrl: getOsEnv('STORE_REDIRECT_URL'),
+    paymentSuccessRedirectUrl: getOsEnvOptional('PAYMENT_SUCCESS_REDIRECT_URL'),
+    paymentFailureRedirectUrl: getOsEnvOptional('PAYMENT_FAILURE_REDIRECT_URL'),
     adminRedirectUrl: getOsEnv('ADMIN_REDIRECT_URL'),
     vendorRedirectUrl: getOsEnv('VENDOR_REDIRECT_URL'),
     storeForgetPasswordLink: getOsEnv('STORE_FORGET_PASSWORD_URL'),
@@ -159,3 +161,24 @@ export const awsMailSes = {
     sesAwsRegion: getOsEnvOptional('SES_AWS_REGION'),
     sesFromEmail: getOsEnvOptional('SES_FROM_EMAIL'),
 };
+
+export function getPaymentRedirectUrl(isSuccess: boolean, orderPrefixId?: string): string {
+    if (isSuccess) {
+        if (env.paymentSuccessRedirectUrl) {
+            if (!orderPrefixId) {
+                return env.paymentSuccessRedirectUrl;
+            }
+            const separator = env.paymentSuccessRedirectUrl.includes('?') ? '&' : '?';
+            return `${env.paymentSuccessRedirectUrl}${separator}orderid=${encodeURIComponent(orderPrefixId)}`;
+        }
+        return `${env.storeRedirectUrl}${orderPrefixId || ''}`;
+    }
+    if (env.paymentFailureRedirectUrl) {
+        if (!orderPrefixId) {
+            return env.paymentFailureRedirectUrl;
+        }
+        const separator = env.paymentFailureRedirectUrl.includes('?') ? '&' : '?';
+        return `${env.paymentFailureRedirectUrl}${separator}orderid=${encodeURIComponent(orderPrefixId)}`;
+    }
+    return env.cancelUrl;
+}

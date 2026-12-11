@@ -16,7 +16,7 @@ import { OrderProduct } from '../../../../src/api/core/models/OrderProduct';
 import { Plugins } from '../../../../src/api/core/models/Plugin';
 import { Product } from '../../../../src/api/core/models/ProductModel';
 import { OrderProcessService } from '../../../../src/api/core/services/OrderProcessService';
-import { env } from '../../../../src/env';
+import { env, getPaymentRedirectUrl } from '../../../../src/env';
 import { VendorPlugin } from '../../../../src/api/core/models/VendorPlugin';
 import { getDataSource } from '../../../../src/loaders/typeormLoader';
 import { Service } from 'typedi';
@@ -177,11 +177,25 @@ export class StripeController {
             });
         }
 
+        const stripeSessionId = queryParams.session_id || paymentId;
+        if (!stripeSessionId) {
+            return response.status(400).send({
+                status: 0,
+                message: 'Invalid Payment Session Id',
+            });
+        }
+
         const getStripeDetail = await stripeOrderRepository.findOne({
             where: {
-                stripeRefId: paymentId,
+                stripeRefId: stripeSessionId,
             },
         });
+        if (!getStripeDetail) {
+            return response.status(400).send({
+                status: 0,
+                message: 'Invalid Payment Details',
+            });
+        }
         const orderData = await orderRepository.findOne({ where: { orderId: getStripeDetail.orderId } });
 
         if (!orderData) {
@@ -215,7 +229,9 @@ export class StripeController {
                 });
             }
             const intvalue = Math.round(paymentDetails.amount_received);
+            let isPaymentSuccess = false;
             if (paymentDetails.status === 'succeeded' && intvalue === +stripeDetail.total) {
+                isPaymentSuccess = true;
                 const transactionsParams = new StripeOrderTransaction();
                 transactionsParams.paymentType = paymentDetails.method;
                 transactionsParams.stripeOrderId = stripeDetail.id;
@@ -274,7 +290,7 @@ export class StripeController {
 
             // ----
             const ejs = require('ejs');
-            const html = ejs.render(fileContent, { storeUrl: env.storeRedirectUrl + orderData.orderPrefixId });
+            const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(isPaymentSuccess, orderData.orderPrefixId) });
             return response.send(html);
         }
     }
@@ -295,7 +311,7 @@ export class StripeController {
 
         // ----
         const ejs = require('ejs');
-        const html = ejs.render(fileContent, { storeUrl: env.cancelUrl });
+        const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(false) });
         return response.send(html);
     }
 }

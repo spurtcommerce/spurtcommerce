@@ -863,14 +863,6 @@ export class CustomerOrderController {
             productDetails.orderStatusId = 1;
             const productInformation = await this.orderProductService.createData(productDetails);
             await this.orderProductLogService.create(productInformation);
-            // Remove product from Cart..!
-            const customerCartCondition = {} as CustomerCartCondition;
-            customerCartCondition.productId = orderProduct[i].productId;
-            customerCartCondition.customerId = orderExist.customerId;
-            const cart = await this.customerCartService.findOne({ where: customerCartCondition });
-            if (cart) {
-                await this.customerCartService.delete(cart.id);
-            }
             // --
             const val = await this.vendorProductService.findOne({ where: { productId: orderProduct[i].productId } });
             if (val) {
@@ -958,6 +950,7 @@ export class CustomerOrderController {
         if (vendorPluginData.pluginName === 'CashOnDelivery') {
             orderExist.paymentProcess = 1;
             await this.orderService.update(orderExist.orderId, orderExist);
+            await this.clearCartForOrder(orderProduct, orderExist.customerId);
             const emailContent = await this.emailTemplateService.findOne({ where: { emailTemplateId: 5 } });
             const adminEmailContent = await this.emailTemplateService.findOne({ where: { emailTemplateId: 6 } });
             const today = ('0' + nwDate.getDate()).slice(-2) + '.' + ('0' + (nwDate.getMonth() + 1)).slice(-2) + '.' + nwDate.getFullYear();
@@ -1977,6 +1970,7 @@ export class CustomerOrderController {
             await this.orderService.update(orderExist.orderId, orderExist);
             const productDetailData = [];
             const orderProducts = await this.orderProductService.find({ where: { orderId: orderExist.orderId } });
+            await this.clearCartForOrder(orderProducts, orderExist.customerId);
             for (const orderProduct of orderProducts) {
                 const productImageDetail = await this.productImageService.findOne({ where: { productId: orderProduct.productId, defaultImage: 1 } });
                 const product = await this.productService.findOne({ where: { productId: orderProduct.productId } });
@@ -2590,15 +2584,6 @@ export class CustomerOrderController {
             const productInformation = await this.orderProductService.createData(productDetails);
             await this.orderProductLogService.create(productInformation);
 
-            const customerCartCondition = {} as any;
-            customerCartCondition.productId = orderProduct[i].productId;
-            customerCartCondition.customerId = orderData.customerId;
-            if (!payload.customerId && orderData.ip) {
-                customerCartCondition.ip = orderData.ip;
-            }
-            const cart: any = await this.customerCartService.findOne({ where: customerCartCondition });
-            if (cart) { await this.customerCartService.delete({ id: cart.id }); }
-
             // Remove ordered product from Shopping List / Shopping Cart via WebHook / Hook
             if (payload.isShoppingCart === true || payload.shoppingCartId) {
                 await HookUtil.trigger('shopping_cart_order', {
@@ -2834,6 +2819,7 @@ export class CustomerOrderController {
             codCustomerMail.isAttachment = false;
             codCustomerMail.attachmentDetails = '';
 
+            await this.clearCartForOrder(orderProduct, orderData.customerId, !payload.customerId ? orderData.ip : undefined);
             const order: any = await this.orderService.findOnes({ where: { orderId: orderData.orderId } });
             order.paymentType = plugin ? plugin.pluginName : '';
             order.productDetail = await this.orderProductService.find({ where: { orderId: orderData.orderId } }).then((val) => {
@@ -2889,6 +2875,7 @@ export class CustomerOrderController {
             orderData.paymentProcess = 1;
             orderData.paymentType = plugin.pluginName;
             await this.orderService.update(orderData.orderId, orderData);
+            await this.clearCartForOrder(orderProduct, orderData.customerId, !payload.customerId ? orderData.ip : undefined);
 
             const order: any = await this.orderService.findOne({ where: { orderId: orderData.orderId } });
             order.paymentType = plugin.pluginName;
@@ -2930,6 +2917,22 @@ export class CustomerOrderController {
                 message: 'Redirect to this url',
                 data: { route, email: { newCustomerMail, stockNotifyMails } },
             };
+        }
+    }
+
+    private async clearCartForOrder(orderProducts: Array<{ productId: number }>, customerId: number, ip?: string): Promise<void> {
+        for (const item of orderProducts) {
+            const condition: CustomerCartCondition = {
+                productId: item.productId,
+                customerId,
+            };
+            if (ip) {
+                condition.ip = ip;
+            }
+            const cart: any = await this.customerCartService.findOne({ where: condition });
+            if (cart) {
+                await this.customerCartService.delete({ id: cart.id });
+            }
         }
     }
 

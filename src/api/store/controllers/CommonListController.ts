@@ -432,6 +432,9 @@ export class CommonListController {
                 'MAX(vendor.vendorId) as vendorId',
                 'skuDetail.maxQuantityAllowedCart as maxQuantityAllowedCart',
                 'skuDetail.minQuantityAllowedCart as minQuantityAllowedCart',
+                'skuDetail.enableBackOrders as enableBackOrders',
+                'skuDetail.outOfStockThreshold as skuOutOfStockThreshold',
+                'skuDetail.quantity as skuQuantity',
                 '(SELECT pi.container_name as containerName FROM product_image pi WHERE pi.product_id = Product.productId AND pi.default_image = 1 LIMIT 1) as containerName',
                 '(SELECT pi.image as image FROM product_image pi WHERE pi.product_id = Product.productId AND pi.default_image = 1 LIMIT 1) as image',
                 '(SELECT pi.default_image as defaultImage FROM product_image pi WHERE pi.product_id = Product.productId AND pi.default_image = 1 LIMIT 1) as defaultImage',
@@ -731,10 +734,10 @@ export class CommonListController {
                     temp.pricerefer = '';
                     temp.flag = '';
                 }
-                if (result.hasStock === 1) {
-                    if (result.quantity === 0) {
-                        temp.stockStatus = 'outOfStock';
-                    } else if (result.quantity <= result.outOfStockThreshold) {
+                const effectiveQty = result.skuQuantity ?? result.quantity;
+                const effectiveThreshold = result.skuOutOfStockThreshold ?? result.outOfStockThreshold;
+                if (Number(result.hasStock) === 1) {
+                    if (Number(effectiveQty) <= 0 || (effectiveThreshold !== null && effectiveThreshold !== undefined && Number(effectiveQty) <= Number(effectiveThreshold))) {
                         temp.stockStatus = 'outOfStock';
                     } else {
                         temp.stockStatus = 'inStock';
@@ -742,6 +745,15 @@ export class CommonListController {
                 } else {
                     temp.stockStatus = 'inStock';
                 }
+                temp.isBackOrderActive = Boolean(
+                    Number(result.hasStock) === 1 &&
+                    Number(result.enableBackOrders) === 1 &&
+                    effectiveThreshold !== null &&
+                    effectiveThreshold !== undefined &&
+                    effectiveQty !== null &&
+                    effectiveQty !== undefined &&
+                    Number(effectiveQty) <= Number(effectiveThreshold)
+                );
                 if ((result.wishlistProductId !== null) && result.wishlistProductId) {
                     temp.wishListStatus = 1;
                 } else {

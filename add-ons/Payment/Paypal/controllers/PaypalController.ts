@@ -18,7 +18,7 @@ import { OrderProduct } from '../../../../src/api/core/models/OrderProduct';
 import { Plugins } from '../../../../src/api/core/models/Plugin';
 import { Product } from '../../../../src/api/core/models/ProductModel';
 import { OrderProcessService } from '../../../../src/api/core/services/OrderProcessService';
-import { env } from '../../../../src/env';
+import { env, getPaymentRedirectUrl } from '../../../../src/env';
 import { VendorPlugin } from '../../../../src/api/core/models/VendorPlugin';
 import { getDataSource } from '../../../../src/loaders/typeormLoader';
 import { Service } from 'typedi';
@@ -279,7 +279,9 @@ export class PayPalController {
 
         const paidDetails = paymentDetails.transactions[0].related_resources[0];
         const intvalue = Math.round(paidDetails.sale.amount.total);
+        let isPaymentSuccess = false;
         if (paidDetails.sale.state === 'completed' && intvalue === +paypalDetail.total) {
+            isPaymentSuccess = true;
             const transactionsParams = new PaypalOrderTransaction();
             transactionsParams.paymentType = paidDetails.sale.payment_mode;
             transactionsParams.paypalOrderId = paypalDetail.id;
@@ -336,7 +338,7 @@ export class PayPalController {
 
         // ----
         const ejs = require('ejs');
-        const html = ejs.render(fileContent, { storeUrl: env.storeRedirectUrl + orderData.orderPrefixId });
+        const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(isPaymentSuccess, orderData.orderPrefixId) });
         return response.send(html);
     }
 
@@ -369,7 +371,7 @@ export class PayPalController {
 
         // ----
         const ejs = require('ejs');
-        const html = ejs.render(fileContent, { storeUrl: env.cancelUrl });
+        const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(false) });
         return response.send(html);
     }
 

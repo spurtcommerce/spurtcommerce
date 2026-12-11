@@ -13,7 +13,7 @@ import { getDataSource } from '../../../../src/loaders/typeormLoader';
 import { RazorpayOrder } from '../models/RazorpayOrder';
 import { Order } from '../../../../src/api/core/models/Order';
 import { Plugins } from '../../../../src/api/core/models/Plugin';
-import { env } from '../../../../src/env';
+import { env, getPaymentRedirectUrl } from '../../../../src/env';
 import { RazorpayOrderTransaction } from '../models/RazorpayOrderTransaction';
 import { OrderProcessService } from '../../../../src/api/core/services/OrderProcessService';
 import { VendorPlugin } from '../../../../src/api/core/models/VendorPlugin';
@@ -256,7 +256,9 @@ export class RazorPayController {
 
         const intvalue = Math.round(paymentDetails.amount);
         const intVal = intvalue / 100;
+        let isPaymentSuccess = false;
         if (paymentDetails.status === 'captured' && intVal === +razorpayDetail.total) {
+            isPaymentSuccess = true;
             const transactionsParams = new RazorpayOrderTransaction();
             transactionsParams.paymentType = paymentDetails.method;
             transactionsParams.razorpayOrderId = razorpayDetail.id;
@@ -315,7 +317,7 @@ export class RazorPayController {
 
         // ----
         const ejs = require('ejs');
-        const html = ejs.render(fileContent, { storeUrl: env.storeUrl + orderData.orderPrefixId });
+        const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(isPaymentSuccess, orderData.orderPrefixId) });
         return response.send(html);
     }
 
@@ -348,7 +350,7 @@ export class RazorPayController {
 
         // ----
         const ejs = require('ejs');
-        const html = ejs.render(fileContent, { storeUrl: env.cancelUrl });
+        const html = ejs.render(fileContent, { storeUrl: getPaymentRedirectUrl(false) });
         return response.send(html);
     }
     // Success razorPay Payment API

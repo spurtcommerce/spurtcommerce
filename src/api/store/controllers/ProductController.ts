@@ -326,6 +326,12 @@ export class StoreProductController {
                 return total + item.quantity;
             }, 0);
             productDetails.availableBackOrderStock = Math.max(0, skuValue.backOrderStockLimit - totalbackOrderQuantity);
+            productDetails.isBackOrderActive = this.checkBackOrderActive(
+                productDetails.hasStock,
+                skuValue.enableBackOrders,
+                skuValue.outOfStockThreshold,
+                skuValue.quantity
+            );
             if (productDetails.hasStock === 1) {
                 if (skuValue.quantity <= skuValue.outOfStockThreshold) {
                     productDetails.stockStatus = 'outOfStock';
@@ -712,6 +718,12 @@ export class StoreProductController {
                 return total + item.quantity;
             }, 0);
             productDetails.availableBackOrderStock = Math.max(0, skuValue.backOrderStockLimit - totalbackOrderQuantity);
+            productDetails.isBackOrderActive = this.checkBackOrderActive(
+                productDetails.hasStock,
+                skuValue.enableBackOrders,
+                skuValue.outOfStockThreshold,
+                skuValue.quantity
+            );
             if (productDetails.hasStock === 1) {
                 if (skuValue.quantity <= skuValue.outOfStockThreshold) {
                     productDetails.stockStatus = 'outOfStock';
@@ -1268,6 +1280,7 @@ export class StoreProductController {
             'Product.isActive as isActive',
             'Product.taxValue as taxValue',
             'Product.taxType as taxType',
+            'Product.hasStock as hasStock',
             'sku.sku_name as sku',
             'sku.price as price',
             'sku.quantity as quantity',
@@ -1445,6 +1458,16 @@ export class StoreProductController {
             } else {
                 temp.categoryName = '';
             }
+            temp.stockStatus = (
+                Number(value.hasStock) === 1 &&
+                (Number(value.quantity) <= 0 || (value.outOfStockThreshold !== null && value.outOfStockThreshold !== undefined && Number(value.quantity) <= Number(value.outOfStockThreshold)))
+            ) ? 'outOfStock' : 'inStock';
+            temp.isBackOrderActive = this.checkBackOrderActive(
+                value.hasStock,
+                value.enableBackOrders,
+                value.outOfStockThreshold,
+                value.quantity
+            );
             return temp;
         });
         const results = await Promise.all(productList);
@@ -1609,5 +1632,17 @@ export class StoreProductController {
         const ratingCount = ratings.length;
         const reviewCount = ratings.filter((item: any) => item.review && String(item.review).trim() !== '').length;
         return { ratingCount, reviewCount };
+    }
+
+    private checkBackOrderActive(hasStock: any, enableBackOrders: any, outOfStockThreshold: any, quantity: any): boolean {
+        return Boolean(
+            Number(hasStock) === 1 &&
+            Number(enableBackOrders) === 1 &&
+            outOfStockThreshold !== null &&
+            outOfStockThreshold !== undefined &&
+            quantity !== null &&
+            quantity !== undefined &&
+            Number(quantity) <= Number(outOfStockThreshold)
+        );
     }
 }
