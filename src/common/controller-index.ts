@@ -45,6 +45,7 @@ export * from '../api/vendor/controllers/PageGroupController';
 export * from '../api/vendor/controllers/PageSeoController';
 export * from '../api/vendor/controllers/ProductController';
 export * from '../api/vendor/controllers/ProductSpecificationController';
+export * from '../api/vendor/controllers/ProductVariantsController';
 export * from '../api/vendor/controllers/SearchSuggestionController';
 export * from '../api/vendor/controllers/SeoVendorProductController';
 export * from '../api/vendor/controllers/SettingController';

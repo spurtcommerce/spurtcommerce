@@ -8727,6 +8727,98 @@
   },
   {
     "type": "Delete",
+    "url": "/api/product-variants/:id",
+    "title": "Delete Product Varient Option API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"message\": \"Successfully Deleted Product Variant.\",\n     \"status\": \"1\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variants/:id"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "DeleteProductVarient error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "DeleteApiProductVariantsId"
+  },
+  {
+    "type": "Delete",
+    "url": "/api/product-variants/variant-option/:id",
+    "title": "Delete Product Varient Option API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"message\": \"Successfully deleted product variant.\",\n     \"status\": \"1\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variants/variant-option/:id"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "Delete ProductVarientOption error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "DeleteApiProductVariantsVariantOptionId"
+  },
+  {
+    "type": "Delete",
     "url": "/api/vendor-product-variant/:id",
     "title": "Delete Product Varient  API",
     "group": "Product",
@@ -8829,6 +8921,329 @@
     "filename": "src/api/vendor/controllers/VendorProductVariantController.ts",
     "groupTitle": "Product",
     "name": "DeleteApiVendorProductVariantVariantOptionId"
+  },
+  {
+    "type": "Get",
+    "url": "/api/product-variant",
+    "title": "Product Variant Product List API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "limit",
+            "description": "<p>limit</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "offset",
+            "description": "<p>offset</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "keyword",
+            "description": "<p>keyword</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "sku",
+            "description": "<p>sku</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "status",
+            "description": "<p>status</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "price",
+            "defaultValue": "1/2",
+            "description": "<p>if 1-&gt; asc 2-&gt; desc</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "count",
+            "description": "<p>count in number or boolean</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"status\": \"1\"\n     \"message\": \"Successfully get product list\",\n     \"data\":{\n     \"productId\" : 1,\n     \"sku\" : \"\",\n     \"name\" : \"\",\n     \"quantity\" : \"\",\n     \"price\": \"\",\n     \"isFeatured\" : 1,\n     \"todayDeals\" : \"\",\n     \"productSlug\" : \"\",\n     \"containerName\" : \"\",\n     \"defaultImage\": \"\"\n     \"skuId\": 1,\n     \"sku\" : \"\",\n     \"price\" : 1,\n     \"modifiedPrice\" : \"\",\n     \"productDiscount\" : 1,\n     \"productSpecial\": \"\"\n     }\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variant"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "productList error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "GetApiProductVariant"
+  },
+  {
+    "type": "Get",
+    "url": "/api/product-variant/product/:id",
+    "title": "Product Variants Product Detail API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"status\": \"1\"\n     \"message\": \"Successfully get product variant detail.\",\n     \"data\": {\n     \"productId\": 1,\n     \"productName\": \"\",\n     \"productImage\": [\n       {\n         \"productId\": 1,\n         \"image\": \"\",\n         \"containerName\": \"\",\n         \"defaultImage\": \"\"\n       }\n     ],\n     \"productVariants\": [\n       {\n         \"id\": 1,\n         \"variantId\": 1,\n         \"productId\": 1\n       }\n     ],\n     \"productVariantList\": [\n       {\n         \"id\": 1,\n         \"productId\": 1,\n         \"skuId\": 1,\n         \"varientName\": \"\",\n         \"isActive\": 1,\n         \"createdDate\": \"\",\n         \"availedVarient\": \"\",\n         \"skuName\": \"\",\n         \"price\": \"\",\n         \"quantity\": 1,\n         \"isActive\": 1,\n         \"outOfStockThreshold\": \"\",\n         \"notifyMinQuantity\": 1,\n         \"minQuantityAllowedCart\": 1,\n         \"maxQuantityAllowedCart\": 1,\n         \"enableBackOrders\": \"\",\n         \"vendorId\": 1,\n         \"optionImage\": [\n           {\n             \"id\": 1,\n             \"image\": \"\",\n             \"containerName\": \"\",\n             \"defaultImage\": \"\"\n           }\n         ],\n         \"productVarientOptionDetails\": [\n           {\n             \"id\": 1,\n             \"productVarientOptionId\": 1,\n             \"variantValueId\": 1,\n             \"productVariantId\": 1,\n             \"value\": \"\"\n           }\n         ],\n         \"discountPrice\": [\n           {\n             \"id\": 1,\n             \"discount\": 1\n           }\n         ],\n         \"specialPrice\": [\n           {\n             \"id\": 1,\n             \"specialPrice\": \"\"\n           }\n         ]\n       }\n     ]\n   }\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variant/product/:id"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "productDetail error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "GetApiProductVariantProductId"
+  },
+  {
+    "type": "Get",
+    "url": "/api/product-variants/inventory",
+    "title": "Product Varient Inventory List API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "limit",
+            "description": "<p>limit</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "offset",
+            "description": "<p>offset</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "keyword",
+            "description": "<p>keyword</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "sku",
+            "description": "<p>sku</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": false,
+            "field": "status",
+            "description": "<p>status</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "price",
+            "defaultValue": "1/2",
+            "description": "<p>if 1-&gt;asc 2-&gt;desc</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "count",
+            "description": "<p>count in number or boolean</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"status\": \"1\"\n     \"message\": \"Successfully get product list\",\n     \"data\":{\n     \"productId\" : 1,\n     \"sku\" : \"\",\n     \"name\" : \"\",\n     \"quantity\" : 1,\n     \"price\": 1,\n     \"productSlug\" : \"\",\n     \"isActive\" : 1,\n     \"hasStock\": \"\"\n     \"hasTirePrice\": \"\",\n     \"outOfStockThreshold\" : \"\",\n     \"notifyMinQuantity\" : 1,\n     \"minQuantityAllowedCart\" : 1,\n     \"maxQuantityAllowedCart\" : 1,\n     \"enableBackOrders\": \"\"\n     \"modifiedDate\" : \"\",\n     \"isSimplified\" : 1,\n     \"skuId\": 1\n     }\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variants/inventory"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "productList error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "GetApiProductVariantsInventory"
+  },
+  {
+    "type": "Get",
+    "url": "/api/product-variants/sku",
+    "title": "Update Product Id In Sku API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "limit",
+            "description": "<p>limit</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "offset",
+            "description": "<p>offset</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "count",
+            "description": "<p>count in number or boolean</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"status\": \"1\"\n     \"message\": \"Successfully got the complete product list\",\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variants/sku"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "updateProductList error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "GetApiProductVariantsSku"
   },
   {
     "type": "get",
@@ -9394,6 +9809,86 @@
   },
   {
     "type": "Post",
+    "url": "/api/product-variant",
+    "title": "Product Variants Update Product API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "productId",
+            "description": "<p>productId</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": true,
+            "field": "productVarient",
+            "description": "<p>productVarient</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": true,
+            "field": "productVarientOption",
+            "description": "<p>productVarientOption</p>"
+          }
+        ]
+      },
+      "examples": [
+        {
+          "title": "Input",
+          "content": "{\n \"productId\": \"\",\n \"productVariants\" : [\n     {\n          \"id\": 1,\n          \"variantId\": 1\n     }\n ],\n \"productVariantOptions\" : [\n      {\n          \"id\":1,\n          \"varientName\":\"\",\n          \"price\":\"\",\n          \"sku\":\"\",\n          \"quantity\":1,\n          \"optionValue\":[],\n          \"optionImage\":[],\n          \"variantSpecialPrice\": [\n          {\n              \"productId\": 1,\n              \"skuId\": 1,\n              \"priority\": \"\",\n              \"price\": \"\",\n              \"customerGroupId\": 1,\n              \"dateStart\": \"\",\n              \"dateEnd\": \"\"\n          }\n      ]\n  },\n          \"variantValueDetails\": [\n              {\n                  \"id\": 1,\n                  \"variantValueId\": 1,\n                  \"variantId\": 1\n              }\n          ]\n      }\n ]\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"message\": \"Successfully updated the Product variant\",\n     \"status\": \"1\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variant"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "updateProduct error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "PostApiProductVariant"
+  },
+  {
+    "type": "Post",
     "url": "/api/vendor-product-variant",
     "title": "Vendor Product Variants Update Product API",
     "group": "Product",
@@ -9471,6 +9966,128 @@
     "filename": "src/api/vendor/controllers/VendorProductVariantController.ts",
     "groupTitle": "Product",
     "name": "PostApiVendorProductVariant"
+  },
+  {
+    "type": "Put",
+    "url": "/api/product-variants/stock",
+    "title": "Update Stock API",
+    "group": "Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productId",
+            "description": "<p>productId</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": true,
+            "field": "hasStock",
+            "description": "<p>send 0 or 1</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "object",
+            "optional": true,
+            "field": "productStock",
+            "description": ""
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.skuId",
+            "description": "<p>skuId</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.outOfStockThreshold",
+            "description": "<p>for setting out of stock threshold</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.notifyMinQuantity",
+            "description": "<p>notifyMinQuantity</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.minQuantityAllowedCart",
+            "description": "<p>minQuantityAllowedCart</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.maxQuantityAllowedCart",
+            "description": "<p>maxQuantityAllowedCart</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "number",
+            "optional": false,
+            "field": "productStock.enableBackOrders",
+            "description": "<p>enableBackOrders</p>"
+          }
+        ]
+      },
+      "examples": [
+        {
+          "title": "Input",
+          "content": "{\n     \"hasStock\" : \"\",\n     \"productId\" : 1,\n     \"productStock\": [{\n     \"skuId\" : 1,\n     \"outOfStockThreshold\" : \"\",\n     \"notifyMinQuantity\" : 1,\n     \"minQuantityAllowedCart\" : 1,\n     \"maxQuantityAllowedCart\" : 1,\n     \"enableBackOrders\" : \"\",\n     }]\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"message\": \"Successfully updated stock .\",\n     \"status\": \"1\",\n     \"data\": {\n     \"productId\": 1,\n     \"hasStock\": \"\",\n        }\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/product-variants/stock"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "manageStock error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/ProductVariantsController.ts",
+    "groupTitle": "Product",
+    "name": "PutApiProductVariantsStock"
   },
   {
     "type": "Put",
@@ -19051,6 +19668,101 @@
     "filename": "src/api/vendor/controllers/VendorOrderController.ts",
     "groupTitle": "Vendor_Order",
     "name": "GetApiVendorOrderVendororderloglist"
+  },
+  {
+    "type": "post",
+    "url": "/api/order/update-main-order",
+    "title": "Update FailedOrder into MainOrder API",
+    "group": "Vendor_Order",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": ""
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request body": [
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "orderId",
+            "description": "<p>Order Id</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "paymentStatus",
+            "description": "<p>1-&gt;paid 2-&gt;unpaid</p>"
+          },
+          {
+            "group": "Request body",
+            "type": "Number",
+            "optional": false,
+            "field": "paymentMethod",
+            "description": ""
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "size": "..255",
+            "optional": false,
+            "field": "paymentRefId",
+            "description": ""
+          },
+          {
+            "group": "Request body",
+            "type": "String",
+            "optional": true,
+            "field": "paymentDetail",
+            "description": ""
+          }
+        ]
+      },
+      "examples": [
+        {
+          "title": "Input",
+          "content": "{\n  \"orderId\" : \"\",\n  \"paymentStatus\" : \"\",\n  \"paymentMethod\" : \"\",\n  \"paymentRefId\" : \"\",\n  \"paymentDetail\" : \"\",\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n     \"message\": \"Successfully updated your order.\",\n     \"status\": \"1\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/order/update-main-order"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "order error",
+          "content": "HTTP/1.1 500 Internal Server Error",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/OrderController.ts",
+    "groupTitle": "Vendor_Order",
+    "name": "PostApiOrderUpdateMainOrder"
   },
   {
     "type": "post",

@@ -1,11 +1,3 @@
-/*
- * spurtcommerce API
- * version 1.0.0
- * Copyright (c) 2021 piccosoft ltd
- * Author piccosoft ltd <support@piccosoft.com>
- * Licensed under the MIT license.
- */
-
 import 'reflect-metadata';
 import { Get, JsonController, Authorized, QueryParam, Res, Req, Post, Body, Delete, Param, BodyParam } from 'routing-controllers';
 import { OrderService } from '../../core/services/OrderService';
@@ -15,12 +7,19 @@ import { OrderProductService } from '../../core/services/OrderProductService';
 import { OrderStatusService } from '../../core/services/OrderStatusService';
 import { PdfService } from '../../core/services/PdfService';
 import { VendorCountryService } from '../../core/services/VendorCountryService';
+import { Payment } from '../../core/models/Payment';
+import { PaymentItems } from '../../core/models/PaymentItems';
+import { VendorPayment } from '../../core/models/VendorPayment';
 import { env } from '../../../env';
 import { S3Service } from '../../core/services/S3Service';
 import { ImageService } from '../../core/services/ImageService';
+import { PaymentService } from '../../core/services/PaymentService';
+import { PaymentItemsService } from '../../core/services/PaymentItemsService';
+import { VendorPaymentService } from '../../core/services/VendorPaymentService';
 import { VendorProductService } from '../../core/services/VendorProductService';
 import { VendorOrdersService } from '../../core/services/VendorOrderService';
 import { VendorService } from '../../core/services/VendorService';
+import { VendorGlobalSettingService } from '../../core/services/VendorGlobalSettingService';
 import * as fs from 'fs';
 import moment = require('moment');
 import { OrderProductLogService } from '../../core/services/OrderProductLogService';
@@ -28,12 +27,15 @@ import { ProductImageService } from '../../core/services/ProductImageService';
 import { VendorOrderLogService } from '../../core/services/VendorOrderLogService';
 import { EmailTemplateService } from '../../core/services/EmailTemplateService';
 import { MAILService } from '../../../auth/mail.services';
+import { AddPaymentRequest } from './requests/AddPaymentRequest';
+import { PluginService } from '../../core/services/PluginService';
 import { ProductService } from '../../core/services/ProductService';
+import { VendorGroupService } from '../../core/services/VendorGroupService';
 import { ExportLog } from '../../core/models/ExportLog';
 import { ExportLogService } from '../../core/services/ExportLogService';
 import { VendorSettingsService } from '../../core/services/VendorSettingsService';
 import { CreateOrderRequest } from './requests/CreateOrderRequest';
-import { VendorPluginService } from '../../core/services/VendorPluginService';
+// import { VendorTaxService } from '../../core/services/VendorTaxService';
 import { SkuService } from '../../core/services/SkuService';
 import { ProductTirePriceService } from '../../core/services/ProductTirePriceService';
 import { ProductSpecialService } from '../../core/services/ProductSpecialService';
@@ -42,9 +44,9 @@ import { VendorInvoiceService } from '../../core/services/VendorInvoiceService';
 import { VendorInvoiceItemService } from '../../core/services/VendorInvoiceItemService';
 import { ProductStockAlertService } from '../../core/services/ProductStockAlertService';
 import { StockLogService } from '../../core/services/StockLogService';
-import { HookUtil } from '../../core/utils/HookUtil';
 import { CustomerService } from '../../core/services/CustomerService';
 import { OrderTotalService } from '../../core/services/OrderTotalService';
+// import { QuoteRequestDetailService } from '../../../../add-ons/RfqAndQuotes/services/QuoteRequestDetailService';
 import { OrderFullfillmentStatusService } from '../../core/services/OrderFullfillmentStatusService';
 import { Service } from 'typedi';
 import { ZoneService } from '../../core/services/zoneService';
@@ -53,6 +55,7 @@ import { AddressService } from '../../core/services/AddressService';
 // import archiver from 'archiver';
 import { VendorUsersService } from '../../core/services/VendorUsersService';
 import { In } from 'typeorm';
+import { HookUtil } from '../../../../src/api/core/utils/HookUtil';
 @Service()
 @JsonController('/order')
 export class OrderController {
@@ -65,18 +68,24 @@ export class OrderController {
         private zoneService: ZoneService,
         private s3Service: S3Service,
         private imageService: ImageService,
+        private paymentService: PaymentService,
+        private paymentItemsService: PaymentItemsService,
+        private vendorPaymentService: VendorPaymentService,
         private vendorProductService: VendorProductService,
         private vendorService: VendorService,
         private vendorOrdersService: VendorOrdersService,
+        private vendorGlobalSettingService: VendorGlobalSettingService,
         private orderProductLogService: OrderProductLogService,
         private productImageService: ProductImageService,
         private vendorOrderLogService: VendorOrderLogService,
         private emailTemplateService: EmailTemplateService,
+        private pluginService: PluginService,
         private orderStatusService: OrderStatusService,
         private productService: ProductService,
+        private vendorGroupService: VendorGroupService,
         private exportLogService: ExportLogService,
         private vendorSettingsService: VendorSettingsService,
-        public vendorPluginService: VendorPluginService,
+        // private vendorTaxService: VendorTaxService,
         private skuService: SkuService,
         private productTirePriceService: ProductTirePriceService,
         private productSpecialService: ProductSpecialService,
@@ -89,9 +98,11 @@ export class OrderController {
         private stockLogService: StockLogService,
         private customerService: CustomerService,
         private orderTotalService: OrderTotalService,
+        // private quoteRequestDetailService: QuoteRequestDetailService,
         private orderFullfillmentStatusService: OrderFullfillmentStatusService,
         private addressService: AddressService,
         private vendorUsersService: VendorUsersService
+        // private userService: UserService
     ) {
     }
 
@@ -162,6 +173,7 @@ export class OrderController {
         @QueryParam('filter') filter: string,
         @QueryParam('keyword') keyword: string,
         @QueryParam('paymentProcess') paymentProcess: string,
+        @QueryParam('failedOrder') failedOrder: string | number,
         @QueryParam('sortBy') sortBy: string,
         @QueryParam('sortOrder') sortOrder: string,
         @QueryParam('count') count: number | boolean, @Res() response: any, @Req() request: any): Promise<any> {
@@ -206,12 +218,51 @@ export class OrderController {
                 value: 0,
             },
         ];
-        if (paymentProcess && paymentProcess !== '') {
+        if (paymentProcess !== undefined && paymentProcess !== '') {
             whereConditions.push({
                 name: 'order.paymentProcess',
                 op: 'and',
-                value: 1,
+                value: Number(paymentProcess),
             });
+            if (Number(paymentProcess) === 0) {
+                whereConditions.push({
+                    name: 'order.paymentStatus',
+                    op: 'and',
+                    sign: '!=',
+                    value: 1,
+                });
+            }
+        }
+        if (failedOrder !== undefined && (String(failedOrder) === '1' || String(failedOrder) === 'true')) {
+            whereConditions.push(
+                {
+                    name: 'order.paymentProcess',
+                    op: 'and',
+                    value: 0,
+                },
+                {
+                    name: 'order.paymentStatus',
+                    op: 'and',
+                    sign: '!=',
+                    value: 1,
+                }
+            );
+        }
+        if (paymentStatus !== undefined && paymentStatus !== '') {
+            const statuses = String(paymentStatus).split(',').map(s => s.trim()).filter(Boolean);
+            if (statuses.length > 1) {
+                whereConditions.push({
+                    name: 'order.paymentStatus',
+                    op: 'IN',
+                    value: statuses,
+                });
+            } else if (statuses.length === 1) {
+                whereConditions.push({
+                    name: 'order.paymentStatus',
+                    op: 'and',
+                    value: Number(statuses[0]),
+                });
+            }
         }
         if (orderStatusId && orderStatusId !== '') {
             whereConditions.push({
@@ -243,24 +294,10 @@ export class OrderController {
             });
         }
 
-        if (paymentStatus && paymentStatus !== '') {
-            searchConditions.push({
-                name: ['order.paymentStatus'],
-                value: paymentStatus,
-            });
-        }
-
         if (customerName && customerName !== '') {
             searchConditions.push({
                 name: ['order.shipping_firstname'],
                 value: customerName,
-            });
-        }
-
-        if (paymentStatus && paymentStatus !== '') {
-            searchConditions.push({
-                name: ['order.paymentStatus'],
-                value: paymentStatus,
             });
         }
 
@@ -2036,6 +2073,105 @@ export class OrderController {
             message: 'You have successfully placed order. order details sent to your mail',
             data: { order },
         });
+    }
+
+    //  Move failedOrder into mainOrder API
+    /**
+     * @api {post} /api/order/update-main-order Update FailedOrder into MainOrder API
+     * @apiGroup Vendor Order
+     * @apiHeader {String} Authorization
+     * @apiParam (Request body) {Number} orderId Order Id
+     * @apiParam (Request body) {Number} paymentStatus 1->paid 2->unpaid
+     * @apiParam (Request body) {Number} paymentMethod
+     * @apiParam (Request body) {String{..255}} paymentRefId
+     * @apiParam (Request body) {String} [paymentDetail]
+     * @apiParamExample {json} Input
+     * {
+     *   "orderId" : "",
+     *   "paymentStatus" : "",
+     *   "paymentMethod" : "",
+     *   "paymentRefId" : "",
+     *   "paymentDetail" : "",
+     * }
+     * @apiSuccessExample {json} Success
+     * HTTP/1.1 200 OK
+     * {
+     *      "message": "Successfully updated your order.",
+     *      "status": "1"
+     * }
+     * @apiSampleRequest /api/order/update-main-order
+     * @apiErrorExample {json} order error
+     * HTTP/1.1 500 Internal Server Error
+     */
+    @Post('/update-main-order')
+    // @Authorized(['vendor', 'move-failed-order-to-main-order'])
+    public async updationForMainOrder(@Body({ validate: true }) paymentParam: AddPaymentRequest, @Res() response: any): Promise<any> {
+        const updateOrder = await this.orderService.findOrder({ where: { orderId: paymentParam.orderId } });
+        if (!updateOrder) {
+            const errorResponse: any = {
+                status: 0,
+                message: 'Invalid order Id',
+            };
+            return response.status(400).send(errorResponse);
+        }
+        updateOrder.paymentStatus = paymentParam.paymentStatus;
+        updateOrder.paymentFlag = paymentParam.paymentStatus;
+        const plugin = await this.pluginService.findOne({ where: { id: paymentParam.paymentMethod } });
+        updateOrder.paymentMethod = paymentParam.paymentMethod;
+        updateOrder.paymentType = plugin.pluginName;
+        updateOrder.paymentDetails = paymentParam.paymentRefId;
+        updateOrder.paymentProcess = 1;
+        await this.orderService.create(updateOrder);
+        if (paymentParam.paymentStatus === 1) {
+            const paymentParams = new Payment();
+            paymentParams.orderId = updateOrder.orderId;
+            const date = new Date();
+            paymentParams.paidDate = moment(date).format('YYYY-MM-DD HH:mm:ss');
+            paymentParams.paymentAmount = updateOrder.total;
+            paymentParams.paymentNumber = paymentParam.paymentRefId;
+            paymentParams.paymentInformation = paymentParam.paymentDetail;
+            const payments = await this.paymentService.create(paymentParams);
+            let i;
+            const orderProduct = await this.orderProductService.find({ where: { orderId: updateOrder.orderId }, select: ['orderProductId', 'orderId', 'productId', 'name', 'model', 'quantity', 'total', 'productPrice', 'discountAmount', 'discountedAmount', 'couponDiscountAmount'] });
+            for (i = 0; i < orderProduct.length; i++) {
+                const paymentItems = new PaymentItems();
+                paymentItems.paymentId = payments.paymentId;
+                paymentItems.orderProductId = orderProduct[i].orderProductId;
+                paymentItems.totalAmount = orderProduct[i].total;
+                paymentItems.productName = orderProduct[i].productName;
+                paymentItems.productQuantity = orderProduct[i].quantity;
+                paymentItems.productPrice = orderProduct[i].productPrice;
+                const payItem = await this.paymentItemsService.create(paymentItems);
+                const vendorProduct = await this.vendorProductService.findOne({ where: { productId: orderProduct[i].productId } });
+                if (vendorProduct) {
+                    const vendor = await this.vendorService.findOne({ where: { vendorId: vendorProduct.vendorId } });
+                    const vendorGroup = await this.vendorGroupService.findOne({ where: { groupId: vendor.vendorGroupId, isActive: 1 } });
+                    const vendorOrders = await this.vendorOrdersService.findOne({ where: { vendorId: vendorProduct.vendorId, orderProductId: orderProduct[i].orderProductId } });
+                    const vendorPayments = new VendorPayment();
+                    vendorPayments.vendorId = vendorProduct.vendorId;
+                    vendorPayments.paymentItemId = payItem.paymentItemId;
+                    vendorPayments.vendorOrderId = vendorOrders.vendorOrderId;
+                    vendorPayments.amount = orderProduct[i].total;
+                    if (vendorProduct.vendorProductCommission > 0) {
+                        vendorPayments.commissionAmount = vendorPayments.amount * (+vendorProduct.vendorProductCommission / 100);
+                    } else if (vendor.commission > 0) {
+                        vendorPayments.commissionAmount = vendorPayments.amount * (+vendor.commission / 100);
+                    } else if (vendorGroup && +vendorGroup.commission > 0) {
+                        vendorPayments.commissionAmount = vendorPayments.amount * (+vendorGroup.commission / 100);
+                    } else {
+                        const defaultCommission = await this.vendorGlobalSettingService.findOne({ where: { settingId: 1 } });
+                        const defCommission = Number(defaultCommission?.defaultCommission) || 0;
+                        vendorPayments.commissionAmount = Number(vendorPayments.amount || 0) * (defCommission / 100);
+                    }
+                    await this.vendorPaymentService.create(vendorPayments);
+                }
+            }
+        }
+        const successResponse: any = {
+            status: 1,
+            message: 'Successfully updated your order',
+        };
+        return response.status(200).send(successResponse);
     }
 
     public async updateOrderStatus(orderId: number, orderStatusId: number, fullfillmentStatusId: number, request: any): Promise<any> {
