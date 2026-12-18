@@ -227,6 +227,8 @@ export class StoreWidgetController {
                 '(SELECT price FROM product_discount pd2 WHERE pd2.product_id = Product.product_id AND pd2.sku_id = skuId AND ((pd2.date_start <= CURDATE() AND  pd2.date_end >= CURDATE())) ' +
                 ' ORDER BY pd2.priority ASC, pd2.price ASC LIMIT 1) AS productDiscount',
                 '(SELECT price FROM product_special ps WHERE ps.product_id = Product.product_id AND ps.sku_id = skuId AND ((ps.date_start <= CURDATE() AND ps.date_end >= CURDATE()))' + ' ' + 'ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS productSpecial',
+                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1) as ratingCount',
+                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1 AND pr.review IS NOT NULL AND TRIM(pr.review) != "") as reviewCount',
             ];
             const productWhereConditions = [];
             const prRelations = [];
@@ -390,6 +392,8 @@ export class StoreWidgetController {
                 } else {
                     tempVal.wishListStatus = 0;
                 }
+                tempVal.ratingCount = Number(resultData.ratingCount) || 0;
+                tempVal.reviewCount = Number(resultData.reviewCount) || 0;
                 return tempVal;
             });
             temp.items = await Promise.all(promises);
@@ -488,6 +492,8 @@ export class StoreWidgetController {
             '(SELECT price FROM product_discount pd2 WHERE pd2.product_id = Product.product_id AND pd2.sku_id = skuId AND ((pd2.date_start <= CURDATE() AND  pd2.date_end >= CURDATE())) ' +
             ' ORDER BY pd2.priority ASC, pd2.price ASC LIMIT 1) AS productDiscount',
             '(SELECT price FROM product_special ps WHERE ps.product_id = Product.product_id AND ps.sku_id = skuId AND ((ps.date_start <= CURDATE() AND ps.date_end >= CURDATE()))' + ' ' + 'ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS productSpecial',
+            '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1) as ratingCount',
+            '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1 AND pr.review IS NOT NULL AND TRIM(pr.review) != "") as reviewCount',
         ];
         const relations = [];
         const whereConditions = [];
@@ -664,6 +670,8 @@ export class StoreWidgetController {
             } else {
                 tempVal.wishListStatus = 0;
             }
+            tempVal.ratingCount = Number(resultData.ratingCount) || 0;
+            tempVal.reviewCount = Number(resultData.reviewCount) || 0;
             return tempVal;
         });
         widget.widgetItems = await Promise.all(promises);

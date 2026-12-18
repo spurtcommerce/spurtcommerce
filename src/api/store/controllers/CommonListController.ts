@@ -445,7 +445,9 @@ export class CommonListController {
                 '(SELECT sku.price as price FROM sku WHERE sku.id = skuId) as modifiedPrice',
                 '(SELECT price FROM product_discount pd2 WHERE pd2.product_id = Product.product_id AND pd2.sku_id = skuId AND ((pd2.date_start <= CURDATE() AND  pd2.date_end >= CURDATE())) ' +
                 ' ORDER BY pd2.priority ASC, pd2.price ASC LIMIT 1) AS productDiscount',
-                '(SELECT price FROM product_special ps WHERE ps.product_id = Product.product_id AND ps.sku_id = skuId AND ((ps.date_start <= CURDATE() AND ps.date_end >= CURDATE()))' + ' ' + 'ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS productSpecial'
+                '(SELECT price FROM product_special ps WHERE ps.product_id = Product.product_id AND ps.sku_id = skuId AND ((ps.date_start <= CURDATE() AND ps.date_end >= CURDATE()))' + ' ' + 'ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS productSpecial',
+                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1) as ratingCount',
+                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1 AND pr.review IS NOT NULL AND TRIM(pr.review) != "") as reviewCount'
             );
             const whereConditions = [];
             const currentDate = moment().format('YYYY-MM-DD');
@@ -762,6 +764,8 @@ export class CommonListController {
 
                 temp.productNameTrans = result.productNameTrans ?? '';
                 temp.productDescriptionTrans = result.productDescriptionTrans ?? '';
+                temp.ratingCount = Number(result.ratingCount) || 0;
+                temp.reviewCount = Number(result.reviewCount) || 0;
 
                 return temp;
             });
