@@ -387,9 +387,10 @@ export class CustomerOrderController {
                 }
             }
 
-            const adminEmail = emailPayload.codAdminMail;
-            adminEmail.adminMailContents.templateName = 'invoice-order';
-            MAILService.sendMail(adminEmail.adminMailContents, adminEmail.adminId, adminEmail.subject, adminEmail.bcc, adminEmail.isAttachment, adminEmail.attachmentDetails);
+            // Admin email disabled
+            // const adminEmail = emailPayload.codAdminMail;
+            // adminEmail.adminMailContents.templateName = 'invoice-order';
+            // MAILService.sendMail(adminEmail.adminMailContents, adminEmail.adminId, adminEmail.subject, adminEmail.bcc, adminEmail.isAttachment, adminEmail.attachmentDetails);
 
             if (emailPayload.codVendorMails.length) {
                 for (const codVendorMail of emailPayload.codVendorMails) {
@@ -958,7 +959,7 @@ export class CustomerOrderController {
             const customerFirstName = orderExist.shippingFirstname;
             const customerLastName = orderExist.shippingLastname;
             const customerName = customerFirstName + ' ' + customerLastName;
-            const adminMessage = adminEmailContent.content.replace('{name}', 'Admin').replace('{customerName}', customerName).replace('{orderId}', orderExist.orderId).replace('{customerMail}', checkoutParam.emailId).replace('{quantity}', orderProduct[0].quantity).replace('{productName}', productDetailData[0].productInformationData.name);
+            // const adminMessage = adminEmailContent.content.replace('{name}', 'Admin').replace('{customerName}', customerName).replace('{orderId}', orderExist.orderId).replace('{customerMail}', checkoutParam.emailId).replace('{quantity}', orderProduct[0].quantity).replace('{productName}', productDetailData[0].productInformationData.name);
             const customerMessage = emailContent.content.replace('{name}', customerName).replace('{productName}', productDetailData[0].productInformationData.name);
             const adminId: any = [];
             const vendorUser = await this.vendorUsersService.find({
@@ -1004,16 +1005,17 @@ export class CustomerOrderController {
                     MAILService.sendMail(mailContents, vendor.companyEmailId, adminEmailContent.subject.replace('{productName}', productDetailData[0].productInformationData.name), false, false, '');
                 }
             }
-            const adminRedirectUrl = env.adminRedirectUrl;
-            const adminMailContents: any = {};
-            adminMailContents.setting = { ...vendorSetting, ...vendorData };
-            adminMailContents.emailContent = adminMessage;
-            adminMailContents.redirectUrl = adminRedirectUrl;
-            adminMailContents.productDetailData = productDetailData;
-            adminMailContents.today = today;
-            adminMailContents.orderData = orderExist;
-            adminEmailContent.templateName = 'invoice-order';
-            MAILService.sendMail(adminMailContents, adminId, adminEmailContent.subject.replace('{productName}', productDetailData[0].productInformationData.name), false, false, '');
+            // Admin email disabled
+            // const adminRedirectUrl = env.adminRedirectUrl;
+            // const adminMailContents: any = {};
+            // adminMailContents.setting = { ...vendorSetting, ...vendorData };
+            // adminMailContents.emailContent = adminMessage;
+            // adminMailContents.redirectUrl = adminRedirectUrl;
+            // adminMailContents.productDetailData = productDetailData;
+            // adminMailContents.today = today;
+            // adminMailContents.orderData = orderExist;
+            // adminEmailContent.templateName = 'invoice-order';
+            // MAILService.sendMail(adminMailContents, adminId, adminEmailContent.subject.replace('{productName}', productDetailData[0].productInformationData.name), false, false, '');
             const storeur = await this.vendorSettingsService.getVendorDomainOrDefault(request.tenantId, request.get('referer'));
             const storeMailContents: any = {};
             storeMailContents.setting = { ...vendorSetting, ...vendorData };
@@ -1989,7 +1991,7 @@ export class CustomerOrderController {
             const customerFirstName = orderExist.shippingFirstname;
             const customerLastName = orderExist.shippingLastname;
             const customerName = customerFirstName + ' ' + customerLastName;
-            const adminMessage = adminEmailContent.content.replace('{adminname}', 'Admin').replace('{name}', customerName).replace('{orderId}', orderExist.orderId);
+            // const adminMessage = adminEmailContent.content.replace('{adminname}', 'Admin').replace('{name}', customerName).replace('{orderId}', orderExist.orderId);
             const customerMessage = emailContent.content.replace('{name}', customerName);
             const adminId: any = [];
             const adminUser: any = await this.userService.findAll({ select: ['username'], where: { userGroupId: 1, deleteFlag: 0 } });
@@ -2026,15 +2028,16 @@ export class CustomerOrderController {
                     MAILService.sendMail(mailContents, customer.email, adminEmailContent.subject.replace('{orderId}', orderExist.orderId), false, false, '');
                 }
             }
-            const adminRedirectUrl = env.adminRedirectUrl;
-            const adminMailContents: any = {};
-            adminMailContents.setting = { ...vendorSetting, ...vendorData };
-            adminMailContents.emailContent = adminMessage;
-            adminMailContents.redirectUrl = adminRedirectUrl;
-            adminMailContents.productDetailData = productDetailData;
-            adminMailContents.today = orderExist.createdDate;
-            adminMailContents.orderExist = orderExist;
-            MAILService.sendMail(adminMailContents, adminId, adminEmailContent.subject.replace('{orderId}', orderExist.orderId), false, false, '');
+            // Admin email disabled
+            // const adminRedirectUrl = env.adminRedirectUrl;
+            // const adminMailContents: any = {};
+            // adminMailContents.setting = { ...vendorSetting, ...vendorData };
+            // adminMailContents.emailContent = adminMessage;
+            // adminMailContents.redirectUrl = adminRedirectUrl;
+            // adminMailContents.productDetailData = productDetailData;
+            // adminMailContents.today = orderExist.createdDate;
+            // adminMailContents.orderExist = orderExist;
+            // MAILService.sendMail(adminMailContents, adminId, adminEmailContent.subject.replace('{orderId}', orderExist.orderId), false, false, '');
             const store = await this.vendorSettingsService.getVendorDomainOrDefault(request.tenantId, request.get('referer'));
             const storeMailContents: any = {};
             storeMailContents.setting = { ...vendorSetting, ...vendorData };

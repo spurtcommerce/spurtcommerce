@@ -92,6 +92,12 @@ export class WebHookClientController {
         if (!recipientMailId || !mailSubject || !templateContentDetails) {
             return response.status(400).send('Missing required parameters: recipientMailId, mailSubject, or templateContentDetails');
         }
+        const normalizedRecipients = Array.isArray(recipientMailId)
+            ? recipientMailId.filter((r: any) => typeof r === 'string' && r.trim() !== '')
+            : recipientMailId;
+        if ((Array.isArray(normalizedRecipients) && normalizedRecipients.length === 0) || (typeof normalizedRecipients === 'string' && normalizedRecipients.trim() === '')) {
+            return response.status(200).send('NO RECIPIENTS - SKIPPED');
+        }
 
         const setting = templateContentDetails?.setting || {};
         const hasValidSmtp =
@@ -149,10 +155,17 @@ export class WebHookClientController {
             }
 
             bcc = bcc ? true : Array.isArray(recipientMailId);
+            const prevSetting = templateContentDetails.setting || {};
             const adminSettings = Container.get<SettingService>(SettingService);
             const activeSetting = await adminSettings.findOne({ where: { isActive: 1 } });
-            templateContentDetails.settings = activeSetting || {};
+            templateContentDetails.settings = {
+                ...(activeSetting || {}),
+                emailLogo: (activeSetting as any)?.emailLogo || prevSetting.emailLogoName || prevSetting.emailLogo || prevSetting.storeLogoName || (activeSetting as any)?.storeLogoName || '',
+                emailLogoPath: (activeSetting as any)?.emailLogoPath || prevSetting.emailLogoPath || prevSetting.storeLogoPath || (activeSetting as any)?.storeLogoPath || '',
+            };
             templateContentDetails.baseUrl = env.baseUrl;
+            templateContentDetails.logoImageBaseUrl = env.imageUrl ? (env.imageUrl.startsWith('http') ? env.imageUrl : `https://${env.imageUrl}`) : env.baseUrl;
+            templateContentDetails.logoUrlPrefix = env.imageUrl ? `${templateContentDetails.logoImageBaseUrl}/?` : `${env.baseUrl}/media/image-resizes/?`;
             templateContentDetails.productInfo = templateContentDetails.productInfo ?? [];
             const countryService = Container.get<CountryService>(CountryService);
             const country = templateContentDetails.settings.countryId
@@ -229,6 +242,8 @@ export class WebHookClientController {
             bcc = bcc ? true : Array.isArray(recipientMailId);
 
             templateContentDetails.baseUrl = env.baseUrl;
+            templateContentDetails.logoImageBaseUrl = env.imageUrl ? (env.imageUrl.startsWith('http') ? env.imageUrl : `https://${env.imageUrl}`) : env.baseUrl;
+            templateContentDetails.logoUrlPrefix = env.imageUrl ? `${templateContentDetails.logoImageBaseUrl}/?` : `${env.baseUrl}/media/image-resizes/?`;
             templateContentDetails.productInfo = templateContentDetails.productInfo ?? [];
             const vendorCountryService = Container.get<VendorCountryService>(VendorCountryService);
             const vendorCountry = await vendorCountryService.findOne({ where: { id: templateContentDetails.setting?.defaultCountry }, relations: ['country'] });
@@ -299,6 +314,8 @@ export class WebHookClientController {
                 }
 
                 templateContentDetails.baseUrl = env.baseUrl;
+                templateContentDetails.logoImageBaseUrl = env.imageUrl ? (env.imageUrl.startsWith('http') ? env.imageUrl : `https://${env.imageUrl}`) : env.baseUrl;
+            templateContentDetails.logoUrlPrefix = env.imageUrl ? `${templateContentDetails.logoImageBaseUrl}/?` : `${env.baseUrl}/media/image-resizes/?`;
                 templateContentDetails.productInfo = templateContentDetails?.productInfo ?? [];
                 const vendorCountryService = Container.get<VendorCountryService>(VendorCountryService);
                 const vendorCountry = await vendorCountryService.findOne({ where: { id: templateContentDetails.setting?.defaultCountry }, relations: ['country'] });
