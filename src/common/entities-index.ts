@@ -82,6 +82,7 @@ export * from '../api/core/models/ProductVarientOption';
 export * from '../api/core/models/ProductVarientOptionDetail';
 export * from '../api/core/models/ProductVarientOptionImage';
 export * from '../api/core/models/ProductVideo';
+export * from '../api/core/models/ProductVirtual';
 export * from '../api/core/models/PromotionalBanner';
 export * from '../api/core/models/PromotionalBannerItem';
 export * from '../api/core/models/RegistrationOtpModel';

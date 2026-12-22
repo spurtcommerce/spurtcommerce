@@ -18,6 +18,7 @@ import { ImageService } from '../../core/services/ImageService';
 import { VendorPlugin } from '../../core/models/VendorPlugin';
 import { Service } from 'typedi';
 import { Plugins } from '../../core/models/Plugin';
+import { In, Not } from 'typeorm';
 
 @Service()
 @JsonController('/vendor-plugins')
@@ -76,8 +77,11 @@ public async pluginList(
     const pluginList = await this.pluginService.findAll({
         where: {
             isActive: 1,
+            slugName: Not(In(['webhook', 'vendor-demo-data-migrate'])),
         },
     });
+
+    const imageBaseUrl = env.imageUrl && env.imageUrl.startsWith('http') ? env.imageUrl : `https://${env.imageUrl}`;
 
     const result = pluginList.map(data => ({
         id: data.id,
@@ -93,9 +97,7 @@ public async pluginList(
         displayName: data.displayName,
         description: data.description,
         isActive: data.isActive,
-        imageUrl: env.baseUrl + '/media/plugin?path=' +
-            data.pluginAvatarPath + '&name=' +
-            data.pluginAvatar + '&width=100&height=100',
+        imageUrl: `${imageBaseUrl}/media/image-resize?path=${data.pluginAvatarPath}&name=${data.pluginAvatar}&width=100&height=100`,
     }));
 
     return response.status(200).send({

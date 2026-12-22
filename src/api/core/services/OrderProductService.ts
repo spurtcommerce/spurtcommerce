@@ -132,7 +132,7 @@ export class OrderProductService {
                 } else if (item.op === 'not' && item.sign === undefined) {
                     query.andWhere(`${item.name} != :filterValue_${index}`, { [`filterValue_${index}`]: item.value });
                 } else if (item.op === 'cancel' && item.sign === undefined) {
-                    query.andWhere(`${item.name} != :filterValue_${index}`, { [`filterValue_${index}`]: item.value });
+                    query.andWhere(`(${item.name} IS NULL OR ${item.name} != :filterValue_${index})`, { [`filterValue_${index}`]: item.value });
                 } else if (item.op === 'andWhere' && item.sign === undefined) {
                     query.andWhere(`${item.name} = :filterValue_${index}`, { [`filterValue_${index}`]: item.value });
                 }

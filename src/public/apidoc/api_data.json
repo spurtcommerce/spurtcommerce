@@ -25665,6 +25665,204 @@
     "groupTitle": "Vendor_User"
   },
   {
+    "type": "get",
+    "url": "/api/vendor-product-virtual/download-product-file/:productId",
+    "title": "Download Vendor Product Virtual File",
+    "group": "Vendor_Virtual_Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": "<p>Bearer token</p>"
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "URL Parameter": [
+          {
+            "group": "URL Parameter",
+            "type": "Number",
+            "optional": false,
+            "field": "productId",
+            "description": "<p>Product ID</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\nContent-Disposition: attachment; filename=\"product-file.zip\"\nContent-Type: application/octet-stream\n\n[Binary file data...]",
+          "type": "file"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/vendor-product-virtual/download-product-file/:productId"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "Error Response",
+          "content": "HTTP/1.1 404 Not Found\n{\n  \"status\": 0,\n  \"message\": \"Download Failed.\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/VendorProductVirtualController.ts",
+    "groupTitle": "Vendor_Virtual_Product",
+    "name": "GetApiVendorProductVirtualDownloadProductFileProductid"
+  },
+  {
+    "type": "get",
+    "url": "/api/vendor-product-virtual/:productId",
+    "title": "Get Vendor Product Virtual",
+    "group": "Vendor_Virtual_Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": "<p>Bearer token</p>"
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "URL Parameter": [
+          {
+            "group": "URL Parameter",
+            "type": "Number",
+            "optional": false,
+            "field": "productId",
+            "description": "<p>Product ID</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n  \"status\": 1,\n  \"message\": \"Successfully fetched product virtual.\",\n  \"data\": [\n    {}\n  ]\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/vendor-product-virtual/:productId"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "Error Response",
+          "content": "HTTP/1.1 500 Internal Server Error\n{\n  \"status\": 0,\n  \"message\": \"Internal server error.\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/VendorProductVirtualController.ts",
+    "groupTitle": "Vendor_Virtual_Product",
+    "name": "GetApiVendorProductVirtualProductid"
+  },
+  {
+    "type": "post",
+    "url": "/api/vendor-product-virtual",
+    "title": "Create Vendor Product Virtual",
+    "group": "Vendor_Virtual_Product",
+    "header": {
+      "fields": {
+        "Header": [
+          {
+            "group": "Header",
+            "type": "String",
+            "optional": false,
+            "field": "Authorization",
+            "description": "<p>Bearer token</p>"
+          }
+        ]
+      }
+    },
+    "parameter": {
+      "fields": {
+        "Request Body": [
+          {
+            "group": "Request Body",
+            "type": "Number",
+            "optional": false,
+            "field": "productId",
+            "description": "<p>Product ID</p>"
+          },
+          {
+            "group": "Request Body",
+            "type": "Number",
+            "optional": false,
+            "field": "skuId",
+            "description": "<p>SKU ID</p>"
+          },
+          {
+            "group": "Request Body",
+            "type": "String",
+            "optional": false,
+            "field": "fileName",
+            "description": "<p>File name of the virtual product</p>"
+          },
+          {
+            "group": "Request Body",
+            "type": "String",
+            "optional": false,
+            "field": "filePath",
+            "description": "<p>File path of the virtual product</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "Success",
+          "content": "HTTP/1.1 200 OK\n{\n  \"status\": 1,\n  \"message\": \"Successfully created product virtual.\",\n  \"data\": {}\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "sampleRequest": [
+      {
+        "url": "/api/vendor-product-virtual"
+      }
+    ],
+    "error": {
+      "examples": [
+        {
+          "title": "Error Response",
+          "content": "HTTP/1.1 500 Internal Server Error\n{\n  \"status\": 0,\n  \"message\": \"Internal server error.\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "src/api/vendor/controllers/VendorProductVirtualController.ts",
+    "groupTitle": "Vendor_Virtual_Product",
+    "name": "PostApiVendorProductVirtual"
+  },
+  {
     "type": "post",
     "url": "/api/vendor-widget",
     "title": "Create Vendor Widget",

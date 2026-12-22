@@ -2196,15 +2196,23 @@ export class OrderController {
         const orderData = await this.orderService.update(order.orderId, order);
 
         const orderProducts = await this.orderProductService.find({ where: { orderId: order.orderId } });
-        if (orderProducts) {
-            orderProducts.orderStatusId = orderStatusId;
-            await this.orderProductService.update(orderProducts.orderProductId, orderProducts);
+        if (Array.isArray(orderProducts) && orderProducts.length > 0) {
+            for (const item of orderProducts) {
+                item.orderStatusId = orderStatusId;
+                if (fullfillmentStatusId !== undefined && fullfillmentStatusId !== null) {
+                    item.fullfillmentStatusId = fullfillmentStatusId;
+                }
+                const updatedOrderProduct = await this.orderProductService.update(item.orderProductId, item);
+                await this.orderProductLogService.create({ orderProductLogId: undefined, ...updatedOrderProduct });
+            }
         }
 
-        const vendorOrders = await this.vendorOrderService.findOne({ where: { orderId: order.orderId, vendorId: request.user.tenantId } });
-        if (vendorOrders) {
-            vendorOrders.subOrderStatusId = orderStatusId;
-            await this.vendorOrderService.update(vendorOrders.vendorOrderId, vendorOrders);
+        const vendorOrdersList = await this.vendorOrderService.findAll({ where: { orderId: order.orderId, vendorId: request.user.tenantId } });
+        if (Array.isArray(vendorOrdersList) && vendorOrdersList.length > 0) {
+            for (const vendorOrder of vendorOrdersList) {
+                vendorOrder.subOrderStatusId = orderStatusId;
+                await this.vendorOrderService.update(vendorOrder.vendorOrderId, vendorOrder);
+            }
         }
 
         await this.orderLogService.create({ orderLogId: undefined, ...orderData });

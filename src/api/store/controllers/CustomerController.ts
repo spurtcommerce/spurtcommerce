@@ -580,8 +580,14 @@ export class StoreCustomerController {
                 };
                 return response.status(422).send(errResponse);
             }
-            resultData.password = await Customer.hashPassword(changePasswordParam.newPassword);
+            const hashedPassword = await Customer.hashPassword(changePasswordParam.newPassword);
+            resultData.password = hashedPassword;
             const updateUserData = await this.customerService.update(resultData.id, resultData);
+            const customerUser = await this.customerUsersService.findOne({ where: { email: resultData.email, deleteFlag: 0 } });
+            if (customerUser) {
+                customerUser.password = hashedPassword;
+                await this.customerUsersService.create(customerUser);
+            }
             if (updateUserData) {
                 const successResponse: any = {
                     status: 1,
@@ -1075,9 +1081,21 @@ export class StoreCustomerController {
             select: ['id', 'firstName', 'email', 'mobileNumber', 'password', 'avatar', 'avatarPath', 'isActive', 'forgetPasswordKey'],
             where: { email: decodedTokenKey, deleteFlag: 0, tenantId: request.tenantId },
         });
-        resultData.password = await Customer.hashPassword(newPassword);
+        if (!resultData) {
+            return response.status(400).send({
+                status: 0,
+                message: 'Invalid or expired key',
+            });
+        }
+        const hashedPassword = await Customer.hashPassword(newPassword);
+        resultData.password = hashedPassword;
         resultData.forgetPasswordKey = '';
         const updateUserData = await this.customerService.update(resultData.id, resultData);
+        const customerUser = await this.customerUsersService.findOne({ where: { email: resultData.email, deleteFlag: 0 } });
+        if (customerUser) {
+            customerUser.password = hashedPassword;
+            await this.customerUsersService.create(customerUser);
+        }
         if (updateUserData) {
             const successResponse: any = {
                 status: 1,

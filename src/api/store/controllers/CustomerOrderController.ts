@@ -746,6 +746,7 @@ export class CustomerOrderController {
         newOrder.shippingPostcode = checkoutParam.shippingPostCode;
         newOrder.shippingAddressFormat = checkoutParam.shippingAddressFormat;
         newOrder.paymentMethod = checkoutParam.paymentMethod;
+        newOrder.paymentType = vendorPluginData ? vendorPluginData.pluginName : '';
         newOrder.isActive = 1;
         newOrder.backOrders = 1;
         const vendorSettings = await this.vendorSettingsService.findOne({ where: { vendorId: request.tenantId } });
@@ -1336,11 +1337,12 @@ export class CustomerOrderController {
         orderDetail.orderStatusName = orderStatus.name;
         orderDetail.orderStatusColorCode = orderStatus.colorCode;
         orderDetail.orderStatusDescription = orderStatus.description;
-        const paymentMethod = await this.paymentRuleService.findOne({
+        const plugin = orderDetail.paymentMethod ? await this.pluginService.findOne({ where: { id: orderDetail.paymentMethod } }) : undefined;
+        const paymentMethod = !plugin && orderDetail.paymentRuleId ? await this.paymentRuleService.findOne({
             where: {
                 id: orderDetail.paymentRuleId,
             },
-        });
+        }) : undefined;
         const select = [
             'OrderProduct.productId as productId',
             'OrderProduct.orderProductId as orderProductId',
@@ -1353,6 +1355,8 @@ export class CustomerOrderController {
             'OrderProduct.total as total',
             'OrderProduct.skuName as skuName',
             'OrderProduct.basePrice as basePrice',
+            'OrderProduct.orderStatusId as orderStatusId',
+            '(SELECT os.name FROM order_status os WHERE os.order_status_id = OrderProduct.orderStatusId LIMIT 1) as orderStatusName',
             'product.productSlug as productSlug',
             '(SELECT pi.image FROM product_image pi WHERE pi.product_id = OrderProduct.productId AND pi.default_image = 1 LIMIT 1) as image',
             '(SELECT pi.container_name FROM product_image pi WHERE pi.product_id = OrderProduct.productId AND pi.default_image = 1 LIMIT 1) as containerName',
@@ -1379,7 +1383,7 @@ export class CustomerOrderController {
         const orderProductData = await this.orderProductService.listByQueryBuilder(0, 0, select, whereConditions, [], relations, [], sort, false, true);
         orderDetail.orderProducts = orderProductData;
 
-        orderDetail.paymentMethod = paymentMethod.name;
+        orderDetail.paymentMethod = plugin?.displayName || plugin?.pluginName || paymentMethod?.name || orderDetail.paymentType || '';
         const successResponse: any = {
             status: 1,
             message: 'Successfully shown the order detail. ',
@@ -2523,6 +2527,7 @@ export class CustomerOrderController {
         newOrder.paymentZone = checkoutParam.paymentZone;
         newOrder.paymentPostcode = checkoutParam.paymentPostCode;
         newOrder.paymentMethod = checkoutParam.paymentMethod;
+        newOrder.paymentType = plugin ? plugin.pluginName : '';
         newOrder.customerGstNo = checkoutParam.taxNumber;
         newOrder.ip = payload.ipAddress;
         newOrder.isActive = 1;
@@ -2530,7 +2535,12 @@ export class CustomerOrderController {
         const setting: any = await this.settingService.findOne({ where: { settingsId: payload.siteId } });
         newOrder.orderStatusId = setting ? setting.orderStatus : 0;
         newOrder.invoicePrefix = setting ? setting.invoicePrefix : '';
-        const currencyVal: any = await this.currencyService.findOne({ where: { currencyId: setting.storeCurrencyId } });
+        const currencyCode = payload.currencyCode || 'INR';
+        let validCurrency = await this.currencyService.findOne({ where: { code: currencyCode, isActive: 1 } });
+        if (!validCurrency) {
+            validCurrency = await this.currencyService.findOne({ where: { code: 'INR', isActive: 1 } });
+        }
+        const currencyVal: any = validCurrency || (setting?.storeCurrencyId ? await this.currencyService.findOne({ where: { currencyId: setting.storeCurrencyId } }) : undefined);
         newOrder.currencyCode = currencyVal ? currencyVal.code : '';
         newOrder.currencyValue = currencyVal ? currencyVal.value : '';
         newOrder.currencySymbolLeft = currencyVal ? currencyVal.symbolLeft : '';
@@ -2538,14 +2548,9 @@ export class CustomerOrderController {
         newOrder.paymentAddressFormat = checkoutParam.shippingAddressFormat;
         newOrder.createdDate = moment().format('YYYY-MM-DD HH:mm:ss');
         newOrder.modifiedDate = moment().format('YYYY-MM-DD HH:mm:ss');
-        const currencyCode = payload.currencyCode || 'INR';
-        let validCurrency = await this.currencyService.findOne({ where: { code: currencyCode, isActive: 1 } });
-        if (!validCurrency) {
-            validCurrency = await this.currencyService.findOne({ where: { code: 'INR', isActive: 1 } });
-        }
-        newOrder.currencyExchangeCode = validCurrency.code;
-        newOrder.currencyExchangeSymbolLeft = validCurrency.symbolLeft;
-        newOrder.rateUsed = validCurrency.value;
+        newOrder.currencyExchangeCode = validCurrency ? validCurrency.code : newOrder.currencyCode;
+        newOrder.currencyExchangeSymbolLeft = validCurrency ? validCurrency.symbolLeft : newOrder.currencySymbolLeft;
+        newOrder.rateUsed = validCurrency ? validCurrency.value : newOrder.currencyValue;
         newOrder.isShoppingList = payload.isShoppingCart ?? false;
         const orderData: any = await this.orderService.create(newOrder);
         await this.orderLogService.create({ orderLogId: undefined, ...orderData });

@@ -64,6 +64,7 @@ export * from '../api/vendor/controllers/VendorPaymentTermController';
 export * from '../api/vendor/controllers/VendorPluginController';
 export * from '../api/vendor/controllers/VendorProductController';
 export * from '../api/vendor/controllers/VendorProductVariantController';
+export * from '../api/vendor/controllers/VendorProductVirtualController';
 export * from '../api/vendor/controllers/VendorRatingController';
 export * from '../api/vendor/controllers/VendorRelatedProductController';
 export * from '../api/vendor/controllers/VendorUsersController';

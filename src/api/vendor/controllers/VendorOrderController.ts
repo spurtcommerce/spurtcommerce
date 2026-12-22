@@ -24,6 +24,7 @@ import { OrderStatusToFullfillmentService } from '../../../../src/api/core/servi
 import { In } from 'typeorm';
 import { VendorOrderLogService } from '../../../../src/api/core/services/VendorOrderLogService';
 import { SkuService } from '../../../../src/api/core/services/SkuService';
+import { PluginService } from '../../../../src/api/core/services/PluginService';
 
 @Service()
 @JsonController('/vendor-order')
@@ -40,7 +41,8 @@ export class VendorOrderController {
         private vendorPluginService: VendorPluginService,
         private orderStatusToFullfillmentService: OrderStatusToFullfillmentService,
         private vendorOrderLogService: VendorOrderLogService,
-        private skuService: SkuService
+        private skuService: SkuService,
+        private pluginService: PluginService
     ) {
         // --
     }
@@ -794,7 +796,8 @@ export class VendorOrderController {
         const order = await this.orderService.findOrder({
             where: { orderId: orderData.orderId },
         });
-        const plugin = await this.vendorPluginService.findOne({ where: { id: order.paymentMethod } });
+        const plugin = order.paymentMethod ? await this.pluginService.findOne({ where: { id: order.paymentMethod } }) : undefined;
+        const vendorPlugin = !plugin && order.paymentMethod ? await this.vendorPluginService.findOne({ where: { id: order.paymentMethod } }) : undefined;
         const orderStatusData = await this.orderStatusService.findOne({
             where: { orderStatusId: orderData.subOrderStatusId },
             select: ['name', 'colorCode'],
@@ -839,6 +842,10 @@ export class VendorOrderController {
         }
         if (plugin) {
             orderData.paymentMethod = plugin.pluginName;
+        } else if (vendorPlugin) {
+            orderData.paymentMethod = vendorPlugin.pluginName;
+        } else if (order.paymentType) {
+            orderData.paymentMethod = order.paymentType;
         }
         orderData.currencySymbolLeft = order.currencySymbolLeft;
         orderData.currencySymbolRight = order.currencySymbolRight;
