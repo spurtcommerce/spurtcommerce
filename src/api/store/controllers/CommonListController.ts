@@ -447,7 +447,8 @@ export class CommonListController {
                 ' ORDER BY pd2.priority ASC, pd2.price ASC LIMIT 1) AS productDiscount',
                 '(SELECT price FROM product_special ps WHERE ps.product_id = Product.product_id AND ps.sku_id = skuId AND ((ps.date_start <= CURDATE() AND ps.date_end >= CURDATE()))' + ' ' + 'ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS productSpecial',
                 '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1) as ratingCount',
-                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1 AND pr.review IS NOT NULL AND TRIM(pr.review) != "") as reviewCount'
+                '(SELECT COUNT(pr.rating_id) FROM product_rating pr WHERE pr.product_id = Product.product_id AND pr.is_active = 1 AND pr.review IS NOT NULL AND TRIM(pr.review) != "") as reviewCount',
+                '(SELECT COUNT(pvo.id) FROM product_varient_option pvo WHERE pvo.product_id = Product.product_id AND pvo.is_active = 1) as variantCount'
             );
             const whereConditions = [];
             const currentDate = moment().format('YYYY-MM-DD');
@@ -654,6 +655,20 @@ export class CommonListController {
                     value: attribute,
                 });
             }
+            if (params.variant && params.variant.trim() !== '') {
+                const variantPairs = params.variant.split(',').map((v) => v.trim()).filter(Boolean);
+                for (const pair of variantPairs) {
+                    const [rawName, rawVal] = pair.split('~');
+                    if (rawName && rawVal) {
+                        const vName = rawName.trim().toLowerCase().replace(/'/g, "''");
+                        const vVal = rawVal.trim().toLowerCase().replace(/'/g, "''");
+                        whereConditions.push({
+                            name: `EXISTS (SELECT 1 FROM product_varient_option pvo INNER JOIN product_varient_option_details pvod ON pvod.product_varient_option_id = pvo.id INNER JOIN variant_value vv ON vv.id = pvod.varients_value_id INNER JOIN variant v ON v.id = vv.variant_id WHERE pvo.product_id = Product.product_id AND pvo.is_active = 1 AND LOWER(v.name) = '${vName}' AND LOWER(vv.value_name) = '${vVal}')`,
+                            op: 'raw',
+                        });
+                    }
+                }
+            }
             if (params.productIds && params.productIds !== '') {
                 whereConditions.push({
                     name: 'Product.product_id',
@@ -766,6 +781,8 @@ export class CommonListController {
                 temp.productDescriptionTrans = result.productDescriptionTrans ?? '';
                 temp.ratingCount = Number(result.ratingCount) || 0;
                 temp.reviewCount = Number(result.reviewCount) || 0;
+                temp.variantCount = Number(result.variantCount) || 0;
+                temp.hasVariant = temp.variantCount > 0;
 
                 return temp;
             });

@@ -620,6 +620,7 @@ export * from '../database/migrations/1794573512200-CreateSearchSuggestionsTable
 export * from '../database/migrations/1794573512201-RemoveColumnProductSpecToAttrGroup';
 export * from '../database/migrations/1794573512202-CreateProductVirtualTable';
 export * from '../database/migrations/1794573512203-UpdatePluginAvatars';
+export * from '../database/migrations/1794573512204-CreateSpecificationTranslationTable';
 export * from '../../add-ons/Payment/Paypal/migrations/1561108919611-CreatePaypalOrderTable';
 export * from '../../add-ons/Payment/Paypal/migrations/1561109413675-CreatePaypalOrderTransactionTable';
 export * from '../../add-ons/Payment/Paypal/migrations/1648018102673-AddPaypalData';

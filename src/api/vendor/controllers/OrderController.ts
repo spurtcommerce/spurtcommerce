@@ -422,13 +422,30 @@ export class OrderController {
             };
         });
 
+        const extraStatusMap = new Map<number, any>();
         const orderStatus = orderList.map(async (value: any) => {
-            const status = orderStatusList.find((statusValue) => statusValue.orderStatusId === value.orderStatusId);
+            const statusIdNum = Number(value.orderStatusId);
+            let status = orderStatusList.find((statusValue) => Number(statusValue.orderStatusId) === statusIdNum);
+            if (!status && statusIdNum) {
+                if (!extraStatusMap.has(statusIdNum)) {
+                    const fetchedStatus = await this.orderStatusService.findOne({
+                        select: ['orderStatusId', 'name', 'colorCode', 'priority'],
+                        where: { orderStatusId: statusIdNum },
+                    });
+                    extraStatusMap.set(statusIdNum, fetchedStatus || null);
+                }
+                status = extraStatusMap.get(statusIdNum);
+            }
             const vendorOrders = await this.vendorOrdersService.findAll({
                 where: { orderId: value.orderId },
             });
             const temp: any = value;
-            temp.orderStatus = status;
+            temp.orderStatus = status ? {
+                orderStatusId: status.orderStatusId,
+                name: status.name,
+                priority: status.priority ?? 0,
+                colorCode: status.colorCode ?? '',
+            } : null;
             temp.productCount = vendorOrders.length;
             temp.vendorOrders = vendorOrders;
             return temp;
@@ -1678,8 +1695,12 @@ export class OrderController {
         newOrder.ip = '';
         newOrder.isActive = 1;
 
-        newOrder.orderStatusId = vendorSetting.orderStatus ?? 0;
-        newOrder.invoicePrefix = vendorSetting ? vendorSetting.invoicePrefix : '';
+        const configuredStatus = vendorSetting?.orderStatus
+            ? await this.orderStatusService.findOne({ where: { orderStatusId: vendorSetting.orderStatus } })
+            : undefined;
+        const defaultOrderStatus = configuredStatus || await this.orderStatusService.findOne({ where: { statusId: 1, tenantId: request.user.tenantId } });
+        newOrder.orderStatusId = defaultOrderStatus?.orderStatusId ?? 1;
+        newOrder.invoicePrefix = vendorSetting?.invoicePrefix ?? '';
         const vendorCurrency: any = await this.currencyService.findOne({ where: { currencyId: vendorSetting?.storeCurrencyId } });
         newOrder.currencyCode = vendorCurrency?.code ?? '';
         newOrder.currencyValue = vendorCurrency?.value ?? 0;
@@ -1714,7 +1735,7 @@ export class OrderController {
             productDetails.productId = orderProduct[i].productId;
             const nwDate = new Date();
             const odrDate = nwDate.getFullYear() + ('0' + (nwDate.getMonth() + 1)).slice(-2) + ('0' + nwDate.getDate()).slice(-2);
-            productDetails.orderProductPrefixId = orderData.invoicePrefix.concat('-' + odrDate + orderData.orderId) + j;
+            productDetails.orderProductPrefixId = (orderData.invoicePrefix || '').concat('-' + odrDate + orderData.orderId) + j;
             productDetails.name = orderProduct[i].name;
             productDetails.orderId = orderData.orderId;
             productDetails.quantity = orderProduct[i].quantity;
@@ -1740,7 +1761,7 @@ export class OrderController {
                 const val: any = await this.vendorProductService.findOne({ where: { productId: orderProduct[i].productId, vendorId: request.user.tenantId } });
                 if (val) {
                     const vendororders = {} as any;
-                    vendororders.subOrderId = orderData.invoicePrefix.concat('-' + odrDate + orderData.orderId) + request.user.tenantId + j;
+                    vendororders.subOrderId = (orderData.invoicePrefix || '').concat('-' + odrDate + orderData.orderId) + request.user.tenantId + j;
                     vendororders.vendorId = request.user.tenantId;
                     vendororders.orderId = orderData.orderId;
                     vendororders.orderProductId = productInformation.orderProductId;
@@ -1770,7 +1791,7 @@ export class OrderController {
                     const value = await this.vendorOrderService.create(vendororders);
                     const vendorOrderLog = {} as any;
                     vendorOrderLog.vendorOrderId = value.vendorOrderId;
-                    vendorOrderLog.subOrderId = orderData.invoicePrefix.concat('-' + odrDate + orderData.orderId) + request.user.tenantId + j;
+                    vendorOrderLog.subOrderId = (orderData.invoicePrefix || '').concat('-' + odrDate + orderData.orderId) + request.user.tenantId + j;
                     vendorOrderLog.vendorId = request.user.tenantId;
                     vendorOrderLog.orderId = orderData.orderId;
                     vendorOrderLog.subOrderStatusId = orderStatus.orderStatusId;
@@ -1883,7 +1904,7 @@ export class OrderController {
         newOrder.invoiceNo = 'INV00'.concat(orderData.orderId);
         const nowDate = new Date();
         const orderDate = nowDate.getFullYear() + ('0' + (nowDate.getMonth() + 1)).slice(-2) + ('0' + nowDate.getDate()).slice(-2);
-        newOrder.orderPrefixId = vendorSetting.invoicePrefix.concat('-' + orderDate + orderData.orderId);
+        newOrder.orderPrefixId = (vendorSetting?.invoicePrefix || '').concat('-' + orderDate + orderData.orderId);
         newOrderTotal.orderId = orderData.orderId;
         newOrderTotal.createdDate = moment().format('YYYY-MM-DD HH:mm:ss');
         newOrderTotal.modifiedDate = moment().format('YYYY-MM-DD HH:mm:ss');
@@ -1903,6 +1924,11 @@ export class OrderController {
 
         // Create entry for customer addresses
         if (createOrderParam.customerId) {
+            const toFiniteInt = (val: any, fallback: number = 0): number => {
+                const digits = String(val ?? '').replace(/\D/g, '');
+                const num = digits ? Number(digits) : Number(val);
+                return Number.isFinite(num) ? num : fallback;
+            };
             // Billing address
             const existingBilling = await this.addressService.findOne({
                 where: {
@@ -1914,7 +1940,7 @@ export class OrderController {
                 const billingAddress: any = {};
                 billingAddress.customerId = createOrderParam.customerId;
                 billingAddress.countryId = createOrderParam.paymentCountryId ?? null;
-                billingAddress.zoneId = createOrderParam.paymentZone ?? 0;
+                billingAddress.zoneId = toFiniteInt(createOrderParam.paymentZone, 0);
                 billingAddress.firstName = createOrderParam.paymentFirstName ?? '';
                 billingAddress.lastName = createOrderParam.paymentLastName ?? '';
                 billingAddress.company = createOrderParam.paymentCompany ?? '';
@@ -1922,7 +1948,7 @@ export class OrderController {
                 billingAddress.address2 = createOrderParam.paymentAddress_2 ?? '';
                 billingAddress.postcode = createOrderParam.paymentPostCode ? String(createOrderParam.paymentPostCode) : '';
                 billingAddress.city = createOrderParam.paymentCity ?? '';
-                billingAddress.phoneNo = createOrderParam.paymentMobileNumber ? Number(createOrderParam.paymentMobileNumber) : Number(createOrderParam.phoneNumber ?? 0);
+                billingAddress.phoneNo = toFiniteInt(createOrderParam.paymentMobileNumber || createOrderParam.phoneNumber, 0);
                 billingAddress.addressType = 1;
                 billingAddress.isActive = 1;
                 billingAddress.isDefault = 0;
@@ -1940,7 +1966,7 @@ export class OrderController {
                 const shippingAddress: any = {};
                 shippingAddress.customerId = createOrderParam.customerId;
                 shippingAddress.countryId = createOrderParam.shippingCountryId ?? null;
-                shippingAddress.zoneId = createOrderParam.shippingZone ?? 0;
+                shippingAddress.zoneId = toFiniteInt(createOrderParam.shippingZone, 0);
                 shippingAddress.firstName = createOrderParam.shippingFirstName ?? '';
                 shippingAddress.lastName = createOrderParam.shippingLastName ?? '';
                 shippingAddress.company = createOrderParam.shippingCompany ?? '';
@@ -1948,7 +1974,7 @@ export class OrderController {
                 shippingAddress.address2 = createOrderParam.shippingAddress_2 ?? '';
                 shippingAddress.postcode = createOrderParam.shippingPostCode ? String(createOrderParam.shippingPostCode) : '';
                 shippingAddress.city = createOrderParam.shippingCity ?? '';
-                shippingAddress.phoneNo = Number(createOrderParam.phoneNumber ?? 0);
+                shippingAddress.phoneNo = toFiniteInt(createOrderParam.phoneNumber, 0);
                 shippingAddress.addressType = 0;
                 shippingAddress.isActive = 1;
                 shippingAddress.isDefault = 0;
@@ -2048,6 +2074,13 @@ export class OrderController {
         storeMailContents.templateName = 'invoice-order';
         MAILService.sendMail(storeMailContents, orderData.email, emailContent.subject, false, false, '');
         const order: any = await this.orderService.findOne({ orderId: orderData.orderId });
+        const finalOrderStatus = order?.orderStatusId
+            ? await this.orderStatusService.findOne({ where: { orderStatusId: order.orderStatusId } })
+            : undefined;
+        if (order && finalOrderStatus) {
+            order.orderStatusName = finalOrderStatus.name;
+            order.orderStatusColorCode = finalOrderStatus.colorCode;
+        }
         // order.paymentType = vendorPluginData ? vendorPluginData.pluginName : '';
         order.productDetail = await this.orderProductService.find({ where: { orderId: orderData.orderId } }).then((val) => {
             const productImage = val.map(async (value: any) => {

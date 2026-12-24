@@ -24,12 +24,12 @@ import { TranslationMiddleware } from '../../../../src/api/core/middlewares/Tran
 import { OrderProductService } from '../../../../src/api/core/services/OrderProductService';
 // import { CheckTokenMiddleware } from '../../../../src/api/core/middlewares/checkTokenMiddleware';
 import { TenantValidationMiddleware } from '../../../../src/api/core/middlewares/TenantValidationMiddleware';
-import { CheckVendorCustomerAddonMiddleware } from '../../../../src/api/core/middlewares/VendorCustomerAddonValidationMiddilware';
+// import { CheckVendorCustomerAddonMiddleware } from '../../../../src/api/core/middlewares/VendorCustomerAddonValidationMiddilware';
 import { Service } from 'typedi';
 
 @Service()
 @UseBefore(TenantValidationMiddleware)
-@UseBefore(CheckVendorCustomerAddonMiddleware)
+// @UseBefore(CheckVendorCustomerAddonMiddleware)
 @UseBefore(TranslationMiddleware)
 @JsonController('/store-product-variant')
 export class StoreProductVariantsController {

@@ -34,6 +34,8 @@ export class ListRequest {
 
     public attribute: string;
 
+    public variant: string;
+
     public latestArrival: number;
 
     public byRating: number;

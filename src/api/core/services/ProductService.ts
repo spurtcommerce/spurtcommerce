@@ -12,7 +12,6 @@ import { Logger, LoggerInterface } from '../../../decorators/Logger';
 import { Product } from '../models/ProductModel';
 import { ProductRepository } from '../repositories/ProductRepository';
 import { Brackets, Like, Not } from 'typeorm';
-import { pluginModule } from '../../../loaders/pluginLoader';
 
 @Service()
 export class ProductService {
@@ -276,12 +275,15 @@ export class ProductService {
                             qb.orWhere(`LOWER(${table.name}) LIKE :valSearch_${index}`, { [`valSearch_${index}`]: `%${value}%` });
                         });
                     }));
-                } else if ((table.op === 'attribute' && table.op !== undefined && table.name && table.name instanceof Array && table.name.length > 0) && (table.value && table.value instanceof Array && table.value.length > 0) && pluginModule.includes('ProductAttribute')) {
+                } else if ((table.op === 'attribute' && table.op !== undefined && table.name && table.name instanceof Array && table.name.length > 0) && (table.value && table.value instanceof Array && table.value.length > 0)) {
                     const namesArray = table.name;
                     namesArray.forEach((name: string, index: number) => {
                         query.andWhere(new Brackets(qb => {
                             const valuesArray = table.value;
                             valuesArray.forEach((value: any, subIndex: number) => {
+                                if (!value?.name || !value?.value) {
+                                    return;
+                                }
                                 const attrVal = this.addSlashes(value.name.toLowerCase().trim() + '-' + value.value.toLowerCase().trim());
                                 if (subIndex === 0) {
                                     qb.andWhere(`LOWER(${name}) LIKE :attrSearch_${subIndex}`, { [`attrSearch_${subIndex}`]: `%${attrVal}%` });

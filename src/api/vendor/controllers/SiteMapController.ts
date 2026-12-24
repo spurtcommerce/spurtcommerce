@@ -294,6 +294,7 @@ export class VendorSiteMapController {
             const data = await streamToPromise(Readable.from(links).pipe(stream));
 
             const filePath = path.resolve(pathName, fileName);
+            fs.mkdirSync(path.dirname(filePath), { recursive: true });
             await new Promise((resolve, reject) => {
                 fs.writeFile(filePath, data.toString(), (err) => {
                     if (err) {

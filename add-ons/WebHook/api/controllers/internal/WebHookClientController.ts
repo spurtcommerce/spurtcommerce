@@ -160,8 +160,8 @@ export class WebHookClientController {
             const activeSetting = await adminSettings.findOne({ where: { isActive: 1 } });
             templateContentDetails.settings = {
                 ...(activeSetting || {}),
-                emailLogo: (activeSetting as any)?.emailLogo || prevSetting.emailLogoName || prevSetting.emailLogo || prevSetting.storeLogoName || (activeSetting as any)?.storeLogoName || '',
-                emailLogoPath: (activeSetting as any)?.emailLogoPath || prevSetting.emailLogoPath || prevSetting.storeLogoPath || (activeSetting as any)?.storeLogoPath || '',
+                emailLogo: prevSetting.emailLogoName || prevSetting.emailLogo || (activeSetting as any)?.emailLogo || (activeSetting as any)?.storeLogo || prevSetting.storeLogoName || '',
+                emailLogoPath: prevSetting.emailLogoPath || (activeSetting as any)?.emailLogoPath || (activeSetting as any)?.storeLogoPath || prevSetting.storeLogoPath || '',
             };
             templateContentDetails.baseUrl = env.baseUrl;
             templateContentDetails.logoImageBaseUrl = env.imageUrl ? (env.imageUrl.startsWith('http') ? env.imageUrl : `https://${env.imageUrl}`) : env.baseUrl;
