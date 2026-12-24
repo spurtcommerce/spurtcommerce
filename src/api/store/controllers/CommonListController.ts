@@ -648,12 +648,30 @@ export class CommonListController {
 
             const searchConditions = [];
 
-            if (params.attribute) {
-                searchConditions.push({
-                    name: ['Product.attribute_keyword'],
-                    op: 'attribute',
-                    value: attribute,
-                });
+            if (params.attribute && params.attribute.trim() !== '') {
+                const groupedAttributes: { [key: string]: string[] } = {};
+                for (const item of attribute) {
+                    if (item.name && item.value) {
+                        const attrName = item.name.trim().toLowerCase().replace(/'/g, "''");
+                        const attrVal = item.value.trim().toLowerCase().replace(/'/g, "''");
+                        if (!groupedAttributes[attrName]) {
+                            groupedAttributes[attrName] = [];
+                        }
+                        groupedAttributes[attrName].push(attrVal);
+                    }
+                }
+                for (const attrName of Object.keys(groupedAttributes)) {
+                    const valueConditions = groupedAttributes[attrName].map((attrVal) => {
+                        const attrKeyword = `${attrName}-${attrVal}`;
+                        return `(EXISTS (SELECT 1 FROM product_to_specification pts LEFT JOIN specification s ON s.id = pts.specification_id INNER JOIN product_spec_to_attribute_group pstag ON pstag.product_spec_id = pts.id INNER JOIN prd_spec_attr_grp_to_attribute psaga ON psaga.prd_spec_attr_grp_id = pstag.id INNER JOIN attribute a ON a.id = psaga.attribute_id INNER JOIN prd_spec_attr_grp_attr_to_attr_val psagav ON psagav.prd_spec_attr_grp_attr_id = psaga.id LEFT JOIN attribute_value av ON av.id = psagav.attribute_value_id WHERE pts.product_id = Product.product_id AND (TRIM(LOWER(a.name)) = '${attrName}' OR REPLACE(TRIM(LOWER(a.name)), ' ', '-') = '${attrName}' OR TRIM(LOWER(a.label)) = '${attrName}' OR REPLACE(TRIM(LOWER(a.label)), ' ', '-') = '${attrName}' OR TRIM(LOWER(s.slug)) = '${attrName}' OR TRIM(LOWER(s.name)) = '${attrName}' OR REPLACE(TRIM(LOWER(s.name)), ' ', '-') = '${attrName}') AND (TRIM(LOWER(av.value)) = '${attrVal}' OR REPLACE(TRIM(LOWER(av.value)), ' ', '-') = '${attrVal}' OR TRIM(LOWER(psagav.value)) = '${attrVal}' OR REPLACE(TRIM(LOWER(psagav.value)), ' ', '-') = '${attrVal}')) OR LOWER(Product.attribute_keyword) LIKE '%${attrKeyword}%')`;
+                    });
+                    if (valueConditions.length > 0) {
+                        whereConditions.push({
+                            name: `(${valueConditions.join(' OR ')})`,
+                            op: 'raw',
+                        });
+                    }
+                }
             }
             if (params.variant && params.variant.trim() !== '') {
                 const variantPairs = params.variant.split(',').map((v) => v.trim()).filter(Boolean);

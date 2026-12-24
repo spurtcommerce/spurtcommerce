@@ -128,8 +128,11 @@ export class StoreProductAttributesController {
         const specifications = [];
 
         for (const specs of productSpecification) {
-
-            specs.specificationNameTrans = (await this.specificationTranslationService.findOne({ where: { specificationId: specs.specificationId, languageId: request.languageId ?? 0 } }))?.name ?? '';
+            try {
+                specs.specificationNameTrans = (await this.specificationTranslationService.findOne({ where: { specificationId: specs.specificationId, languageId: request.languageId ?? 0 } }))?.name ?? '';
+            } catch {
+                specs.specificationNameTrans = '';
+            }
 
             const attributeGroups = [];
 
@@ -140,8 +143,11 @@ export class StoreProductAttributesController {
                 const attributes = [];
 
                 for (const attribute of attributeGroup.attributes) {
-
-                    attribute.attributeNameTrans = (await this.attributeTranslationService.findOne({ where: { languageId: request.languageId ?? 0, attributeId: attribute.attributeId } }))?.attributeName ?? '';
+                    try {
+                        attribute.attributeNameTrans = (await this.attributeTranslationService.findOne({ where: { languageId: request.languageId ?? 0, attributeId: attribute.attributeId } }))?.attributeName ?? '';
+                    } catch {
+                        attribute.attributeNameTrans = '';
+                    }
 
                     const attributeValues = [];
 
@@ -149,7 +155,11 @@ export class StoreProductAttributesController {
 
                         if (!attributeTextType.includes(attribute.type)) {
                             // Fetch Attribute Value Translation
-                            attributeVal.valueTrans = (await this.attributeValueTranslationService.findOne({ where: { languageId: request.languageId ?? 0, attributeValueId: attributeVal.id } }))?.value ?? '';
+                            try {
+                                attributeVal.valueTrans = (await this.attributeValueTranslationService.findOne({ where: { languageId: request.languageId ?? 0, attributeValueId: attributeVal.id } }))?.value ?? '';
+                            } catch {
+                                attributeVal.valueTrans = '';
+                            }
                         }
 
                         // Saving Attribute Value

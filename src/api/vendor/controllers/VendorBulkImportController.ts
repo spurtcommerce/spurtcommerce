@@ -240,55 +240,76 @@ export class VendorImportController {
      */
     @Authorized(['vendor', 'custom-import'])
     @Post('/import-image')
-    public async bulkImageImport(@UploadedFile('file') file: any, @Res() response: any): Promise<any> {
+    public async bulkImageImport(@UploadedFile('file') file: any, @Req() request: any, @Res() response: any): Promise<any> {
+        if (!file) {
+            return response.status(400).send({ status: 0, message: 'Please upload a zip file' });
+        }
         const name = file.originalname;
-        const filenameArr = name.split('.');
+        const ext = path.extname(name).toLowerCase();
+        if (ext !== '.zip') {
+            return response.status(400).send({ status: 0, message: 'Only zip files are allowed' });
+        }
         const random = Math.floor((Math.random() * 100) + 1);
-        const mainFileName = `./images_${random}.${filenameArr[1]}`;
+        const mainFileName = `./images_${random}${ext}`;
         const distPath = path.resolve(`images_${random}`);
         const cleanup = async () => {
             await unlinkAsync(mainFileName).catch((err) => err);
             await rmdirAsync(distPath, { recursive: true }).catch((err) => err);
         };
 
+        const collectFiles = async (dir: string): Promise<string[]> => {
+            const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+            const results: string[] = [];
+            for (const entry of entries) {
+                if (entry.name === '__MACOSX' || entry.name.startsWith('.')) {
+                    continue;
+                }
+                const fullPath = path.join(dir, entry.name);
+                if (entry.isDirectory()) {
+                    results.push(...(await collectFiles(fullPath)));
+                } else if (entry.isFile()) {
+                    results.push(fullPath);
+                }
+            }
+            return results;
+        };
+
         try {
             await this.imageService.writeFile(mainFileName, file.buffer);
-            if (filenameArr[1] === 'zip') {
-                await this.imageService.extractZip(mainFileName, distPath);
-                const files = await this.productController.readDir(`${distPath}/${filenameArr[0]}`);
-                const availableTypes = env.availImageTypes.split(',');
-
-                for (const fileName of files) {
-                    const fileType = fileName.split('.')[1];
-                    if (!availableTypes.includes(fileType)) {
-                        await cleanup();
-                        return response.status(400).send({ status: 0, message: `Only ${env.availImageTypes} types are allowed` });
-                    }
-                }
-
-                for (const fileName of files) {
-                    const imageType = fileName.split('.')[1];
-                    const imagePath = `${distPath}/${filenameArr[0]}/${fileName}`;
-
-                    try {
-                        const image2base64 = require('image-to-base64');
-                        const responsee = await image2base64(imagePath);
-                        const base64Data = Buffer.from(responsee, 'base64');
-
-                        if (env.imageserver === 's3') {
-                            await this.s3Service.imageUpload(fileName, base64Data, imageType);
-                        } else {
-                            await this.imageService.imageUpload(fileName, base64Data);
-                        }
-                    } catch (error) {
-                        await cleanup();
-                        throw error;
-                    }
-                }
-
+            await this.imageService.extractZip(mainFileName, distPath);
+            const imagePaths = await collectFiles(distPath);
+            if (!imagePaths.length) {
                 await cleanup();
-                return response.status(200).send({ status: 1, message: 'Given images imported successfully' });
+                return response.status(400).send({ status: 0, message: 'No images found in the uploaded zip file' });
             }
+
+            const availableTypes = env.availImageTypes.split(',').map((t) => t.trim().toLowerCase());
+
+            for (const imagePath of imagePaths) {
+                const fileType = path.extname(imagePath).slice(1).toLowerCase();
+                if (!availableTypes.includes(fileType)) {
+                    await cleanup();
+                    return response.status(400).send({ status: 0, message: `Only ${env.availImageTypes} types are allowed` });
+                }
+            }
+
+            const vendor = await this.vendorService.findOne({ where: { vendorId: request.user.tenantId } });
+            const folderPrefix = vendor?.vendorPrefixId ? `${vendor.vendorPrefixId}/` : '';
+
+            for (const imagePath of imagePaths) {
+                const fileName = path.basename(imagePath);
+                const imageType = path.extname(fileName).slice(1).toLowerCase();
+                const fileBuffer = await fs.promises.readFile(imagePath);
+
+                if (env.imageserver === 's3') {
+                    await this.s3Service.imageUpload(`${folderPrefix}${fileName}`, fileBuffer, imageType);
+                } else {
+                    await this.imageService.imageUpload(`${folderPrefix}${fileName}`, fileBuffer);
+                }
+            }
+
+            await cleanup();
+            return response.status(200).send({ status: 1, message: 'Given images imported successfully' });
         } catch (err) {
             console.log(err);
             await cleanup();

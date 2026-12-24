@@ -2698,8 +2698,14 @@ export class ProductController {
                     let isFirstImage = true;
                     for (const img of images) {
                         const productImage = new ProductImage();
-                        productImage.image = img;
-                        productImage.containerName = '';
+                        const lastSlash = img.lastIndexOf('/');
+                        if (lastSlash !== -1) {
+                            productImage.containerName = img.substring(0, lastSlash + 1);
+                            productImage.image = img.substring(lastSlash + 1);
+                        } else {
+                            productImage.image = img;
+                            productImage.containerName = vendor?.vendorPrefixId ? `${vendor.vendorPrefixId}/` : '';
+                        }
                         productImage.productId = savedProduct.productId;
                         productImage.defaultImage = isFirstImage ? 1 : 0;
                         isFirstImage = false;

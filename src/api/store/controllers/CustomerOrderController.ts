@@ -1162,8 +1162,8 @@ export class CustomerOrderController {
         if (status && status === 'closed') {
             whereConditions.push({
                 name: 'orderStatus.name',
-                op: 'andWhere',
-                value: 'Closed',
+                op: 'IN',
+                value: ['Closed', 'Delivered'],
             });
         }
         if (status && (status === 'open' || status === 'opened')) {
